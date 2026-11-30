@@ -20,10 +20,13 @@ is done, the **Bracket draw** wheel places each duo into the next bracket slot, 
 spin at a time; the finished order becomes the bracket.
 
 ## Format
-Single elimination, head-to-head. Both duos run one raid; the duo whose two players
+Single elimination, head-to-head, pairing seeds 1 & 2, 3 & 4 and so on. When a round has an
+odd number of duos, one duo gets a golden ticket and advances without an opponent: in round 1
+it's the last seed drawn; in later rounds it's spun live on the Bracket draw tab. With 10 duos:
+Round 1 (5 raids), Quarterfinals (2 raids + golden ticket), Semifinals (1 raid + golden ticket),
+Final. Both duos run one raid; the duo whose two players
 extract the higher total loot value (Koen, from the end-of-raid summary) advances.
-A player who dies or fails to extract scores 0. Any number of duos works: empty
-bracket slots become byes for the top seeds.
+A player who dies or fails to extract scores 0.
 
 ## Pages
 - **Bracket draw**: second live wheel that seeds the drawn duos into the bracket

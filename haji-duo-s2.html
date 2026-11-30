@@ -332,6 +332,10 @@ input[type="checkbox"] { accent-color: var(--cyan); }
 .champ-card { border-color: var(--amber); background: linear-gradient(135deg, color-mix(in srgb, var(--amber) 16%, var(--panel)), var(--panel) 70%); }
 .champ-card b { font-style: italic; font-weight: 900; }
 
+.gold-card { width: 100%; display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--amber); background: linear-gradient(135deg, color-mix(in srgb, var(--amber) 18%, var(--panel)), var(--panel) 75%); clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%); box-shadow: inset 0 0 18px color-mix(in srgb, var(--amber) 14%, transparent); }
+.gold-card .label { color: var(--amber); }
+.gold-card b { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 1.15rem; text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+
 /* tables & lists */
 th { color: color-mix(in srgb, var(--cyan) 65%, var(--muted)); font-style: italic; }
 tr.champ td { background: color-mix(in srgb, var(--amber) 10%, transparent); }
@@ -427,18 +431,13 @@ ol.rules li::marker { color: var(--magenta); }
   const clearDraft = (prefix) => { for (const k of Object.keys(S.draft)) if (k.startsWith(prefix)) delete S.draft[k]; };
 
   // ---------- bracket logic ----------
-  function seedOrder(size) {
-    let o = [1];
-    while (o.length < size) { const n = o.length * 2; o = o.flatMap((s) => [s, n + 1 - s]); }
-    return o;
+  function stageName(n, r) {
+    if (n === 2) return "Final";
+    if (n <= 4) return "Semifinals";
+    if (n <= 8) return "Quarterfinals";
+    return `Round ${r + 1}`;
   }
-  function roundName(r, R) {
-    const left = R - r;
-    if (left === 1) return "Final";
-    if (left === 2) return "Semifinals";
-    if (left === 3) return "Quarterfinals";
-    return `Round of ${2 ** left}`;
-  }
+  const labelOf = (t) => (t ? entryLabel(t.name, t.p1, t.p2) : "");
   function score(res, side) {
     if (res["kia" + side.toUpperCase()]) return 0;
     const v = res[side];
@@ -447,41 +446,55 @@ ol.rules li::marker { color: var(--magenta); }
   function compute() {
     const br = S.bracket; const teams = (br && Array.isArray(br.teams)) ? br.teams : [];
     if (teams.length < 2) return null;
-    const size = 2 ** Math.ceil(Math.log2(teams.length));
-    const R = Math.log2(size);
-    const order = seedOrder(size);
     const matches = (br && br.matches) || {};
-    const rounds = []; let prev = null;
-    for (let r = 0; r < R; r++) {
-      const cnt = size >> (r + 1); const arr = [];
-      for (let m = 0; m < cnt; m++) {
-        let A, B;
-        if (r === 0) {
-          const ta = teams[order[2 * m] - 1], tb = teams[order[2 * m + 1] - 1];
-          A = { team: ta || null, bye: !ta, seed: order[2 * m] };
-          B = { team: tb || null, bye: !tb, seed: order[2 * m + 1] };
-        } else {
-          A = { team: prev[2 * m].winner, bye: false, seed: prev[2 * m].winner ? teams.indexOf(prev[2 * m].winner) + 1 : null };
-          B = { team: prev[2 * m + 1].winner, bye: false, seed: prev[2 * m + 1].winner ? teams.indexOf(prev[2 * m + 1].winner) + 1 : null };
+    const golden = (br && br.golden) || {};
+    const rounds = [], goldens = [], entrantsBy = [], names = [];
+    let entrants = teams.map((t, i) => ({ team: t, seed: i + 1 }));
+    for (let r = 0; entrants.length > 1 && r < 12; r++) {
+      const n = entrants.length; const name = stageName(n, r);
+      names.push(name); entrantsBy.push(entrants);
+      let gold = null, pool = entrants;
+      if (n % 2) {
+        const known = entrants.every((e) => e.team);
+        if (r === 0) { gold = { ...entrants[n - 1], drawn: true }; pool = entrants.slice(0, n - 1); }
+        else {
+          const g = known && golden[r] ? entrants.find((e) => e.team.id === golden[r]) : null;
+          if (g) { gold = { ...g, drawn: true }; pool = entrants.filter((e) => e !== g); }
+          else { gold = { team: null, drawn: false, ready: known }; pool = null; }
         }
+      }
+      const arr = [];
+      for (let m = 0; m < Math.floor(n / 2); m++) {
+        const A = pool ? { team: pool[2 * m].team, seed: pool[2 * m].seed } : { team: null, seed: null };
+        const B = pool ? { team: pool[2 * m + 1].team, seed: pool[2 * m + 1].seed } : { team: null, seed: null };
         const key = `${r}-${m}`; const res = matches[key] || {};
-        const mt = { key, r, m, A, B, res, winner: null, loser: null, la: null, lb: null, status: "tbd", name: roundName(r, R) };
-        if (A.team && B.bye) { mt.winner = A.team; mt.status = "bye"; }
-        else if (B.team && A.bye) { mt.winner = B.team; mt.status = "bye"; }
-        else if (A.team && B.team) {
+        const mt = { key, r, m, A, B, res, winner: null, loser: null, la: null, lb: null, status: "tbd", name };
+        if (A.team && B.team) {
           const la = score(res, "a"), lb = score(res, "b"); mt.la = la; mt.lb = lb;
           if (la != null && lb != null) {
             if (la > lb || (la === lb && res.tb === "a")) { mt.winner = A.team; mt.loser = B.team; }
             else if (lb > la || (la === lb && res.tb === "b")) { mt.winner = B.team; mt.loser = A.team; }
             mt.status = mt.winner ? "done" : "tie";
           } else mt.status = res.live ? "live" : (validDate(res.time) ? "scheduled" : "waiting");
-        }
+        } else if (validDate(res.time)) mt.status = "tbd";
         arr.push(mt);
       }
-      rounds.push(arr); prev = arr;
+      rounds.push(arr); goldens.push(gold);
+      const next = [];
+      if (gold) next.push(gold.team ? { team: gold.team, seed: gold.seed } : { team: null, seed: null });
+      for (const mt of arr) next.push(mt.winner ? { team: mt.winner, seed: teams.indexOf(mt.winner) + 1 } : { team: null, seed: null });
+      entrants = next;
     }
-    const final = rounds[R - 1][0];
-    return { rounds, R, size, teams, champion: final.winner, runnerUp: final.loser, final };
+    const R = rounds.length; const final = rounds[R - 1][0];
+    return { rounds, R, teams, goldens, entrants: entrantsBy, names, champion: final.winner, runnerUp: final.loser, final };
+  }
+  function goldenPending(c) {
+    if (!c) return null;
+    for (let r = 0; r < c.R; r++) {
+      const g = c.goldens[r];
+      if (g && !g.drawn && g.ready) return { r, name: c.names[r], entrants: c.entrants[r].map((e) => e.team) };
+    }
+    return null;
   }
   function allMatches(c) { return c ? c.rounds.flat() : []; }
   function standings(c) {
@@ -496,6 +509,7 @@ ol.rules li::marker { color: var(--magenta); }
       if (mt.winner && mt.status !== "bye") rows.get(mt.winner.id).wins++;
       if (mt.loser) rows.get(mt.loser.id).out = mt.r;
     }
+    c.goldens.forEach((g, r) => { if (g && g.team) { const row = rows.get(g.team.id); if (row) { row.reached = Math.max(row.reached, r + 1); row.golden = (row.golden || 0) + 1; } } });
     if (c.champion) rows.get(c.champion.id).reached = c.R;
     return [...rows.values()].sort((a, b) =>
       (b.reached - a.reached) || ((a.out == null ? 0 : 1) - (b.out == null ? 0 : 1)) || (b.total - a.total) || (a.seed - b.seed));
@@ -616,8 +630,8 @@ ol.rules li::marker { color: var(--magenta); }
     </section>
     <section class="stats">
       <div class="stat"><div class="label">Players in pool</div><b>${D.pool.length}<span class="muted" style="font-size:1rem">/${maxPlayers()}</span></b><small>${D.pool.length >= maxPlayers() ? `Full${D.waitlist.length ? ` · ${D.waitlist.length} on waitlist` : ""}` : `${maxPlayers() - D.pool.length} spots left · first come first served`}</small></div>
-      <div class="stat"><div class="label">In the bracket</div><b>${c ? c.teams.length : (S.bracket?.teams?.length || 0)}</b><small>${c ? `${c.size}-slot bracket · ${c.R} rounds` : "Bracket not drawn yet"}</small></div>
-      <div class="stat"><div class="label">Raids settled</div><b>${doneCount}</b><small>of ${c ? c.size - 1 - allMatches(c).filter((m) => m.status === "bye").length : 0} head-to-heads</small></div>
+      <div class="stat"><div class="label">In the bracket</div><b>${c ? c.teams.length : (S.bracket?.teams?.length || 0)}</b><small>${c ? `${c.R} rounds · golden ticket on odd rounds` : "Bracket not drawn yet"}</small></div>
+      <div class="stat"><div class="label">Raids settled</div><b>${doneCount}</b><small>of ${c ? allMatches(c).length : 0} head-to-heads</small></div>
       <div class="stat"><div class="label">Loot extracted</div><b>${compact(total)}</b><small>Koen across all raids</small></div>
     </section>
     <section class="grid-2">
@@ -679,21 +693,29 @@ ol.rules li::marker { color: var(--magenta); }
     return `<button class="match ${mt.status === "live" ? "is-live" : ""}" data-act="match" data-key="${mt.key}" aria-label="${esc(mt.name)} match ${mt.m + 1}">
       ${metaLine(mt)}${slotHtml(mt, mt.A, mt.la, "A")}${slotHtml(mt, mt.B, mt.lb, "B")}</button>`;
   }
+  function goldCard(c, r) {
+    const g = c.goldens[r];
+    const body = g.team ? `<b>${teamLabel(g.team)}</b><span class="muted" style="font-size:.85rem">${players(g.team)}</span><span class="hint">Advances to the ${esc(c.names[r + 1] || "next round")} without an opponent</span>`
+      : g.ready ? `<b class="muted">Drawing…</b><span class="hint">Spun live on the Bracket draw wheel</span>`
+      : `<b class="muted">TBD</b><span class="hint">Drawn live once this round's duos are known</span>`;
+    return `<div class="gold-card"><span class="label">Golden ticket</span>${body}</div>`;
+  }
   function vBracket() {
     const c = compute();
     if (!c) return `<section class="panel"><div class="panel-head"><h2>Bracket</h2></div><div class="empty"><b>Bracket not drawn yet</b><span>It appears once the duos are drawn on the spin wheel and sent to the bracket.</span><a class="btn primary" href="#draw">Go to the duo draw</a></div></section>`;
     const cols = c.rounds.map((rd, r) => {
       const groups = [];
-      if (rd.length === 1) groups.push(`<div class="pair"><div class="cell">${matchCard(rd[0])}</div></div>`);
-      else for (let i = 0; i < rd.length; i += 2) groups.push(`<div class="pair joined"><div class="cell">${matchCard(rd[i])}</div><div class="cell">${matchCard(rd[i + 1])}</div></div>`);
+      const g = c.goldens[r];
+      if (g) groups.push(`<div class="pair"><div class="cell">${goldCard(c, r)}</div></div>`);
+      for (const mt of rd) groups.push(`<div class="pair"><div class="cell">${matchCard(mt)}</div></div>`);
       const times = rd.map((m) => validDate(m.res.time)).filter(Boolean).sort((a, b) => a - b);
-      return `<div class="round"><div class="round-head"><h3>${esc(roundName(r, c.R))}</h3><span class="label">${rd.length} raid${rd.length > 1 ? "s" : ""}${times.length ? " · " + esc(dayFmt.format(times[0])) : ""}</span></div><div class="round-body">${groups.join("")}</div></div>`;
+      return `<div class="round"><div class="round-head"><h3>${esc(c.names[r])}</h3><span class="label">${rd.length} raid${rd.length > 1 ? "s" : ""}${times.length ? " · " + esc(dayFmt.format(times[0])) : ""}</span></div><div class="round-body">${groups.join("")}</div></div>`;
     }).join("");
     const champCol = `<div class="round"><div class="round-head"><h3>Champion</h3><span class="label">Season ${esc(cfg().season || 2)}</span></div><div class="round-body"><div class="pair"><div class="cell">
       ${c.champion ? `<div class="champ-card"><span class="label">Winners</span><b>${teamLabel(c.champion)}</b><span class="muted">${players(c.champion)}</span></div>` : `<div class="empty" style="width:100%"><b>TBD</b><span>Highest loot in the final takes it.</span></div>`}
     </div></div></div></div>`;
     return `<section class="panel">
-      <div class="panel-head"><h2>Bracket</h2><span class="hint">Head-to-head · higher extracted loot advances · click a raid for details${S.isAdmin ? " · enter results in Admin" : ""}</span></div>
+      <div class="panel-head"><h2>Bracket</h2><span class="hint">Head-to-head · higher extracted loot advances · odd rounds give one duo a golden ticket · click a raid for details${S.isAdmin ? " · enter results in Admin" : ""}</span></div>
       <div class="bracket-frame"><div class="bracket">${cols}${champCol}</div></div>
     </section>`;
   }
@@ -709,7 +731,7 @@ ol.rules li::marker { color: var(--magenta); }
         <thead><tr><th>#</th><th>Duo</th><th>Status</th><th class="num">Raids</th><th class="num">Wins</th><th class="num">Best raid</th><th class="num">Total loot</th></tr></thead>
         <tbody>${rows.map((r, i) => {
           const champ = c.champion && c.champion.id === r.t.id;
-          const status = champ ? `<span class="chip amber">Champion</span>` : r.out != null ? `<span class="chip kia">Out · ${esc(roundName(r.out, c.R))}</span>` : `<span class="chip done">Alive · ${esc(roundName(r.reached, c.R))}</span>`;
+          const status = champ ? `<span class="chip amber">Champion</span>` : r.out != null ? `<span class="chip kia">Out · ${esc(c.names[r.out])}</span>` : `<span class="chip done">Alive · ${esc(c.names[r.reached] || "Final")}</span>`;
           return `<tr class="${champ ? "champ" : ""}"><td class="mono muted">${i + 1}</td><td class="team-cell"><b>${teamLabel(r.t)}</b><small>${players(r.t)} · seed ${r.seed}</small></td><td>${status}</td><td class="num">${r.raids}</td><td class="num">${r.wins}</td><td class="num">${r.raids ? koen(r.best) : "—"}</td><td class="num">${r.raids ? koen(r.total) : "—"}</td></tr>`;
         }).join("")}</tbody>
       </table></div>
@@ -815,41 +837,46 @@ ol.rules li::marker { color: var(--magenta); }
     const T = seedState(); const n = T.entries.length;
     const hidden = S.animating && T.spin && S.animating === T.spin.id ? T.spin.pick : null;
     const shownOrder = hidden ? T.order.filter((id) => id !== hidden) : T.order;
-    const size = n >= 2 ? 2 ** Math.ceil(Math.log2(n)) : 0;
-    const so = size ? seedOrder(size) : [];
+    const firstRound = n >= 2 ? stageName(n, 0) : "";
     const slot = (seed) => {
-      if (seed > n) return `<div class="slot bye"><span class="seed"></span><span class="nm">Bye</span><span class="lv"></span></div>`;
       const id = shownOrder[seed - 1];
       if (!id) return `<div class="slot tbd"><span class="seed">${seed}</span><span class="nm">${seed === shownOrder.length + 1 && !hidden ? "Next spin" : "?"}</span><span class="lv"></span></div>`;
       const e = T.byId.get(id) || {};
       return `<div class="slot win"><span class="seed">${seed}</span><span class="nm" title="${esc(e.label)}">${esc(e.label)}</span><span class="lv"></span></div>`;
     };
-    const pairs = size ? Array.from({ length: size / 2 }, (_, m) => `<div class="match" style="cursor:default"><div class="match-meta"><span>Raid ${m + 1}</span><span>${esc(roundName(0, Math.log2(size)))}</span></div>${slot(so[2 * m])}${slot(so[2 * m + 1])}</div>`).join("") : "";
+    const pairs = n >= 2 ? Array.from({ length: Math.floor(n / 2) }, (_, m) => `<div class="match" style="cursor:default"><div class="match-meta"><span>Raid ${m + 1}</span><span>${esc(firstRound)}</span></div>${slot(2 * m + 1)}${slot(2 * m + 2)}</div>`).join("")
+      + (n % 2 ? `<div class="gold-card"><span class="label">Golden ticket · seed ${n}</span>${shownOrder[n - 1] ? `<b>${esc((T.byId.get(shownOrder[n - 1]) || {}).label)}</b>` : `<b class="muted">Last spin</b>`}<span class="hint">The last duo drawn skips round 1</span></div>` : "") : "";
+    const C2 = compute(); const gp = !T.remaining.length && !hidden ? goldenPending(C2) : null;
+    const lastGold = T.spin && T.spin.kind === "golden" ? T.spin : null;
+    const isGoldSpin = S.animating && lastGold && S.animating === lastGold.id;
     let reveal;
-    if (S.animating && T.spin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Spinning for seed ${T.order.length}…</span><b>?</b></div>`;
+    if (isGoldSpin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Spinning the golden ticket…</span><b>?</b></div>`;
+    else if (S.animating && T.spin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Spinning for seed ${T.order.length}…</span><b>?</b></div>`;
+    else if (lastGold) { const t = (C2 && C2.teams.find((x) => x.id === lastGold.pick)); reveal = `<div class="reveal" id="reveal"><span class="label">Golden ticket · ${esc((C2 && C2.names[lastGold.round]) || "")}</span><b>${esc(labelOf(t) || "")}</b></div>`; }
     else if (T.spin && T.byId.get(T.spin.pick)) { const at = T.order.indexOf(T.spin.pick) + 1; reveal = `<div class="reveal" id="reveal"><span class="label">Seed ${at}</span><b>${esc(T.byId.get(T.spin.pick).label)}</b></div>`; }
     else reveal = `<div class="reveal" id="reveal"><span class="label">${n ? "Ready to draw the bracket" : "Waiting for the duo draw"}</span></div>`;
     const admin = S.isAdmin ? `
-      <div class="spin-controls"><button class="primary big" data-act="seed-spin" ${!T.remaining.length || S.animating ? "disabled" : ""}>${T.remaining.length ? `Spin · seed ${T.order.length + 1}` : n ? "Bracket set" : "No duos yet"}</button></div>
+      <div class="spin-controls">${gp || isGoldSpin ? `<button class="primary big" data-act="gold-spin" ${S.animating ? "disabled" : ""}>Spin golden ticket · ${esc(gp ? gp.name : "")}</button>` : `<button class="primary big" data-act="seed-spin" ${!T.remaining.length || S.animating ? "disabled" : ""}>${T.remaining.length ? `Spin · seed ${T.order.length + 1}` : n ? "Bracket set" : "No duos yet"}</button>`}</div>
       <div class="spin-controls">
-        <button class="small" data-act="seed-undo" ${!T.order.length || S.animating ? "disabled" : ""}>Undo last pick</button>
+        ${lastGold ? `<button class="small" data-act="gold-undo" ${S.animating ? "disabled" : ""}>Undo golden ticket</button>` : `<button class="small" data-act="seed-undo" ${!T.order.length || S.animating ? "disabled" : ""}>Undo last pick</button>`}
         <button class="small" data-act="sound" aria-pressed="${S.sound}">Sound ${S.sound ? "on" : "off"}</button>
         <button class="small" data-act="focus">Stream mode</button>
         <button class="small focus-exit" data-act="focus">Exit stream mode</button>
       </div>${!n ? `<p class="hint">Start the bracket draw from Admin → Duo draw once the duos are drawn.</p>` : ""}` : `
       <div class="spin-controls"><button class="small" data-act="sound" aria-pressed="${S.sound}">Sound ${S.sound ? "on" : "off"}</button><button class="small" data-act="focus">Full view</button><button class="small focus-exit" data-act="focus">Exit full view</button></div>
-      <p class="hint">Each spin places one duo into the next bracket slot. Seed 1 meets the last seed.</p>`;
+      <p class="hint">Each spin places one duo into the next bracket slot. Seeds 1 &amp; 2 meet, 3 &amp; 4 meet, and so on. When a round has an odd number of duos, one duo wins a golden ticket on this wheel and moves on without an opponent.</p>`;
     return `<section class="draw">
       <div class="panel wheel-panel">
-        <div class="panel-head" style="width:100%;margin:0"><h2>Bracket draw</h2><span class="mono muted">${T.remaining.length + (hidden ? 1 : 0)} duos left</span></div>
+        <div class="panel-head" style="width:100%;margin:0"><h2>${gp || isGoldSpin ? "Golden ticket draw" : "Bracket draw"}</h2><span class="mono muted">${gp ? `${gp.entrants.length} duos in the ${esc(gp.name)}` : `${T.remaining.length + (hidden ? 1 : 0)} duos left`}</span></div>
         <div class="wheel-stage"><div class="pointer" aria-hidden="true"></div><div id="wheel-host" role="img" aria-label="Spin wheel of duos not yet placed in the bracket"></div></div>
         ${reveal}${admin}
       </div>
       <div class="stack">
-        <div class="panel"><div class="panel-head"><h3>${size ? esc(roundName(0, Math.log2(size))) + " matchups" : "Matchups"}</h3><span class="mono muted">${shownOrder.length}/${n}</span></div>
-          ${size ? `<div class="stack" style="gap:8px">${pairs}</div>` : `<div class="empty"><b>No duos yet</b><span>Matchups fill in here, one spin at a time.</span></div>`}
+        <div class="panel"><div class="panel-head"><h3>${n >= 2 ? esc(firstRound) + " matchups" : "Matchups"}</h3><span class="mono muted">${shownOrder.length}/${n}</span></div>
+          ${n >= 2 ? `<div class="stack" style="gap:8px">${pairs}</div>` : `<div class="empty"><b>No duos yet</b><span>Matchups fill in here, one spin at a time.</span></div>`}
           ${n && !T.remaining.length && !hidden ? `<p class="hint" style="margin-top:10px">The bracket is set. <a href="#bracket">See the bracket</a>.</p>` : ""}
         </div>
+        ${C2 && C2.goldens.some((g, r) => g && r > 0) ? `<div class="panel"><div class="panel-head"><h3>Golden tickets</h3></div><div class="stack" style="gap:8px">${C2.goldens.map((g, r) => (g && r > 0 ? goldCard(C2, r).replace('<span class="label">Golden ticket</span>', `<span class="label">Golden ticket · ${esc(C2.names[r])}</span>`) : "")).join("")}</div></div>` : ""}
       </div>
     </section>`;
   }
@@ -867,7 +894,12 @@ ol.rules li::marker { color: var(--magenta); }
   }
   const KIND_VIEW = { duo: "draw", seed: "bracket-draw" };
   function wheelItems(kind) {
-    if (kind === "seed") { const T = seedState(); return { items: T.remaining.map((e) => ({ id: e.id, name: e.label })), empty: T.entries.length ? "ALL DUOS PLACED" : "WAITING FOR DUOS" }; }
+    if (kind === "seed") {
+      const T = seedState();
+      if (T.remaining.length || !T.entries.length) return { items: T.remaining.map((e) => ({ id: e.id, name: e.label })), empty: T.entries.length ? "ALL DUOS PLACED" : "WAITING FOR DUOS" };
+      const gp = goldenPending(compute());
+      return { items: gp ? gp.entrants.map((t) => ({ id: t.id, name: labelOf(t) })) : [], empty: "BRACKET SET" };
+    }
     const D = drawState(); return { items: D.remaining.map((p) => ({ id: p.id, name: p.name })), empty: D.pool.length ? "ALL PLAYERS DRAWN" : "NO PLAYERS YET" };
   }
   function mountWheel(kind) {
@@ -1080,7 +1112,7 @@ ol.rules li::marker { color: var(--magenta); }
           <h3>Duos & seeds · ${teams.length}</h3>
           ${teams.length ? `<div class="list">${teams.map((t, i) => `<div class="row"><span class="mono muted">${i + 1}</span><div class="grow" style="display:grid;gap:4px"><input id="st-name-${esc(t.id)}" data-team="${esc(t.id)}" data-field="name" maxlength="32" value="${d("st-name-" + t.id, t.name)}" aria-label="Duo name" style="padding:4px 8px;font-weight:600"><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px"><input id="st-p1-${esc(t.id)}" data-team="${esc(t.id)}" data-field="p1" maxlength="32" value="${d("st-p1-" + t.id, t.p1)}" aria-label="Player 1" placeholder="Player 1" style="padding:4px 8px;font-size:.85rem"><input id="st-p2-${esc(t.id)}" data-team="${esc(t.id)}" data-field="p2" maxlength="32" value="${d("st-p2-" + t.id, t.p2)}" aria-label="Player 2" placeholder="Player 2" style="padding:4px 8px;font-size:.85rem"></div></div>
             <div class="form-actions"><button class="small" data-act="seed-up" data-i="${i}" ${locked || i === 0 ? "disabled" : ""} aria-label="Move up">▲</button><button class="small" data-act="seed-down" data-i="${i}" ${locked || i === teams.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button><button class="small danger" data-act="seed-remove" data-i="${i}" ${locked ? "disabled" : ""}>Remove</button></div></div>`).join("")}</div>` : `<p class="hint">No duos in the bracket yet. Add registrations from the left.</p>`}
-          <p class="hint">Edit a duo's name or players and click away to save. Seed 1 meets the lowest seed. Empty slots become byes for the top seeds. ${teams.length >= 2 ? `Current size: ${2 ** Math.ceil(Math.log2(teams.length))} slots, ${2 ** Math.ceil(Math.log2(teams.length)) - teams.length} bye(s).` : ""}</p>
+          <p class="hint">Edit a duo's name or players and click away to save. Seeds 1 &amp; 2 meet in raid 1, 3 &amp; 4 in raid 2, and so on. When a round has an odd number of duos, one gets a golden ticket: in round 1 it's the last seed; in later rounds it's spun live on the Bracket draw tab.</p>
           <div class="form-actions">
             <button data-act="shuffle" ${locked || teams.length < 2 ? "disabled" : ""}>Random draw</button>
             ${locked ? `<button data-act="unlock">Unlock bracket</button>` : `<button class="primary" data-act="lock" ${teams.length < 2 ? "disabled" : ""}>Lock bracket</button>`}
@@ -1179,7 +1211,9 @@ ol.rules li::marker { color: var(--magenta); }
         const score = m.la != null || m.lb != null ? ` <span class="mono muted">${m.la == null ? "—" : compact(m.la)} – ${m.lb == null ? "—" : compact(m.lb)}</span>` : "";
         return `<div class="row"><span class="mono muted">M${m.r + 1}.${m.m + 1}</span><div class="grow">${m.A.team ? teamLabel(m.A.team) : "TBD"} <span class="muted">vs</span> ${m.B.team ? teamLabel(m.B.team) : "TBD"}${score}</div>${chip}<button class="small ${m.status === "live" ? "primary" : ""}" data-act="match" data-key="${m.key}" data-edit="1">${m.A.team && m.B.team ? "Enter result" : "Set time & map"}</button></div>`;
       }).join("");
-      return items ? `<div class="stack" style="gap:0"><div class="label" style="margin-top:10px">${esc(rd[0].name)}</div>${items}</div>` : "";
+      const g = c.goldens[rd[0].r];
+      const gl = g ? `<div class="row"><span class="chip amber">Golden ticket</span><div class="grow">${g.team ? teamLabel(g.team) + " (" + players(g.team) + ") advances without an opponent" : g.ready ? 'Spin it on the <a href="#bracket-draw">Bracket draw</a> tab' : "Drawn once this round's duos are known"}</div></div>` : "";
+      return items || gl ? `<div class="stack" style="gap:0"><div class="label" style="margin-top:10px">${esc(rd[0].name)}</div>${gl}${items}</div>` : "";
     }).join("");
     return `<section class="panel"><div class="panel-head"><h2>Results & schedule</h2><span class="hint">Set each raid's time and map, mark it live, and enter loot. Everyone sees changes instantly.</span></div>${rows}</section>`;
   }
@@ -1210,7 +1244,7 @@ ol.rules li::marker { color: var(--magenta); }
         <p class="hint">Enter each duo's total extracted loot from the end-of-raid summary. The higher number advances automatically. Leave a box empty until that duo's raid is done.</p>
         <div class="form-actions"><button class="primary" type="submit">Save result</button><button type="button" data-act="clear-match" class="danger">Clear this raid</button><button type="button" data-act="close">Cancel</button></div>
       </form>` : `<div class="form-actions"><button type="button" data-act="close">Close</button></div>`;
-    const later = mt.winner && mt.r < (c.R - 1) ? `<p class="hint">${teamLabel(mt.winner)} moves on to the ${esc(roundName(mt.r + 1, c.R))}.</p>` : "";
+    const later = mt.winner && mt.r < (c.R - 1) ? `<p class="hint">${teamLabel(mt.winner)} moves on to the ${esc(c.names[mt.r + 1])}.</p>` : "";
     root.innerHTML = `<div class="modal-back" data-act="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
       <div class="panel-head" style="margin:0"><h3 id="m-title">${esc(mt.name)} · Raid ${mt.m + 1}</h3>${mt.status === "live" ? `<span class="chip live">Live</span>` : mt.status === "done" ? `<span class="chip done">Settled</span>` : mt.status === "tie" ? `<span class="chip amber">Tie</span>` : `<span class="chip">${validDate(res.time) ? esc(fmtDT(res.time)) : "Time TBA"}</span>`}</div>
       <div class="vs-big">${side(mt.A, mt.la, "A")}<span class="x">VS</span>${side(mt.B, mt.lb, "B")}</div>
@@ -1307,8 +1341,22 @@ ol.rules li::marker { color: var(--magenta); }
       queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, order, spin, updatedAt: spin.at }));
       if (order.length === T.entries.length) {
         const nt = order.map((id) => { const e = T.byId.get(id); return { id: e.id, name: e.name, p1: e.p1, p2: e.p2 }; });
-        queueWrite(() => S.db.doc("bracket/main").set({ teams: nt, matches: {}, locked: true, example: false, updatedAt: new Date().toISOString() }));
+        queueWrite(() => S.db.doc("bracket/main").set({ teams: nt, matches: {}, golden: {}, locked: true, example: false, updatedAt: new Date().toISOString() }));
       }
+    } else if (act === "gold-spin") {
+      const c = compute(); const gp = goldenPending(c); if (!gp || S.animating) return;
+      const pick = gp.entrants[randInt(gp.entrants.length)]; const T = seedState();
+      const spin = { id: "g" + rid() + Date.now().toString(36), at: new Date().toISOString(), wheel: gp.entrants.map((t) => ({ id: t.id, name: labelOf(t) })), pick: pick.id, turns: 5 + randInt(3), kind: "golden", round: gp.r };
+      queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, spin, updatedAt: spin.at }));
+      saveBracket({ golden: { ...((S.bracket && S.bracket.golden) || {}), [gp.r]: pick.id } });
+    } else if (act === "gold-undo") {
+      const c = compute(); const T = seedState(); const g = { ...((S.bracket && S.bracket.golden) || {}) };
+      const rs = Object.keys(g).map(Number).sort((a, b) => b - a); if (!rs.length) return;
+      const r = rs[0];
+      if (Object.keys((S.bracket && S.bracket.matches) || {}).some((k) => k.startsWith(r + "-"))) { toast(`Clear the ${c ? c.names[r] : "round"} results in Admin before undoing its golden ticket.`, true); return; }
+      delete g[r];
+      queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, spin: null, updatedAt: new Date().toISOString() }));
+      saveBracket({ golden: g }, "Golden ticket undone");
     } else if (act === "seed-undo") {
       const T = seedState(); if (!T.order.length) return;
       queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, order: T.order.slice(0, -1), spin: null, updatedAt: new Date().toISOString() }), "Last pick undone");
@@ -1317,17 +1365,17 @@ ol.rules li::marker { color: var(--magenta); }
       if (done.length < 2) return;
       if ((S.bracket?.teams || []).length && !S.bracket?.example && !arm(el)) return;
       const nt = done.map((x) => ({ id: x.id, name: x.name, p1: pname(D, x.p1), p2: pname(D, x.p2) }));
-      saveBracket({ teams: nt, matches: {}, locked: false, example: false }, `${nt.length} duos sent to the bracket`);
+      saveBracket({ teams: nt, matches: {}, golden: {}, locked: false, example: false }, `${nt.length} duos sent to the bracket`);
     } else if (act === "seed-up" || act === "seed-down") {
-      const i = +el.dataset.i, j = act === "seed-up" ? i - 1 : i + 1; [teams[i], teams[j]] = [teams[j], teams[i]]; saveBracket({ teams });
+      const i = +el.dataset.i, j = act === "seed-up" ? i - 1 : i + 1; [teams[i], teams[j]] = [teams[j], teams[i]]; saveBracket({ teams, golden: {} });
     } else if (act === "seed-remove") {
       if (!arm(el)) return; const [t] = teams.splice(+el.dataset.i, 1); saveBracket({ teams }, `${t.name} removed`);
     } else if (act === "shuffle") {
       for (let i = teams.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [teams[i], teams[j]] = [teams[j], teams[i]]; }
-      saveBracket({ teams }, "Seeds drawn at random");
+      saveBracket({ teams, golden: {} }, "Seeds drawn at random");
     } else if (act === "lock") saveBracket({ locked: true }, "Bracket locked");
     else if (act === "unlock") { if (!arm(el)) return; saveBracket({ locked: false }, "Bracket unlocked"); }
-    else if (act === "reset-results") { if (!arm(el)) return; saveBracket({ matches: {} }, "All results cleared"); }
+    else if (act === "reset-results") { if (!arm(el)) return; saveBracket({ matches: {}, golden: {} }, "All results and golden tickets cleared"); }
     else if (act === "clear-example") { if (!arm(el)) return; queueWrite(() => S.db.doc("bracket/main").set({ teams: [], matches: {}, locked: false, updatedAt: new Date().toISOString() }), "Example bracket cleared"); }
     else if (act === "clear-match") {
       if (!arm(el)) return; const key = S.modalKey; const matches = { ...(S.bracket?.matches || {}) }; delete matches[key];
