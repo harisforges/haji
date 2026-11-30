@@ -453,16 +453,16 @@ ol.rules li::marker { color: var(--magenta); }
     { k: "dogtag", name: "Dogtag", v: 2e6 },
   ];
   const bonusCounts = (res, side) => { const b = (res && res["bonus" + side.toUpperCase()]) || {}; const o = {}; for (const x of BONUS) { const n = Math.max(0, parseInt(b[x.k], 10) || 0); if (n) o[x.k] = n; } return o; };
+  // A wiped duo keeps only what they put in retrieval: its loot box holds that value (empty = 0).
   function baseOf(res, side) {
-    if (res["kia" + side.toUpperCase()]) return 0;
     const v = res[side];
-    return typeof v === "number" && isFinite(v) ? v : null;
+    if (typeof v === "number" && isFinite(v)) return v;
+    return res["kia" + side.toUpperCase()] ? 0 : null;
   }
   function bonusOf(res, side) {
-    if (res["kia" + side.toUpperCase()]) return 0;
     const c = bonusCounts(res, side); return BONUS.reduce((sum, x) => sum + (c[x.k] || 0) * x.v, 0);
   }
-  // Raid score = extracted loot + bonus items; wiped duos extract nothing.
+  // Raid score = extracted loot + bonus items. Wiped duos score only what they put in retrieval.
   function score(res, side) { const base = baseOf(res, side); return base == null ? null : base + bonusOf(res, side); }
   const bonusText = (counts) => BONUS.filter((x) => counts[x.k]).map((x) => `${counts[x.k]}× ${x.name}`).join(", ");
   function compute() {
@@ -545,7 +545,7 @@ ol.rules li::marker { color: var(--magenta); }
         if (l != null) {
           const bon = bonusOf(mt.res, side);
           row.raids++; row.total += l; row.bonus += bon; row.loot += l - bon; row.best = Math.max(row.best, l);
-          if (!mt.res["kia" + side.toUpperCase()]) { const bc = bonusCounts(mt.res, side); for (const k in bc) row.items[k] = (row.items[k] || 0) + bc[k]; }
+          { const bc = bonusCounts(mt.res, side); for (const k in bc) row.items[k] = (row.items[k] || 0) + bc[k]; }
         }
       }
       if (mt.winner && mt.status !== "bye") rows.get(mt.winner.id).wins++;
@@ -723,7 +723,7 @@ ol.rules li::marker { color: var(--magenta); }
     const cls = slot.bye ? "bye" : !slot.team ? "tbd" : mt.winner === slot.team && mt.status !== "bye" ? "win" : mt.loser === slot.team ? "lose" : "";
     const name = slot.bye ? "Bye" : slot.team ? teamLabel(slot.team) : esc(slot.note || "TBD");
     const kia = mt.res["kia" + side];
-    const lv = l == null ? "" : kia ? "WIPED" : compact(l);
+    const lv = l == null ? "" : kia ? (l ? `WIPED·${compact(l)}` : "WIPED") : compact(l);
     return `<div class="slot ${cls}"><span class="seed">${slot.seed && slot.team ? slot.seed : ""}</span><span class="nm" title="${slot.team ? esc(slot.team.name) : ""}">${name}</span><span class="lv">${lv}</span></div>`;
   }
   function metaLine(mt) {
@@ -778,7 +778,7 @@ ol.rules li::marker { color: var(--magenta); }
           return `<tr class="${champ ? "champ" : ""}"><td class="mono muted">${i + 1}</td><td class="team-cell"><b>${teamLabel(r.t)}</b><small>${players(r.t)} · seed ${r.seed}</small></td><td>${status}</td><td class="num">${r.raids}</td><td class="num">${r.wins}</td><td class="num">${r.raids ? koen(r.best) : "—"}</td><td class="num">${r.raids ? koen(r.loot) : "—"}</td><td class="num bonus-cell">${r.bonus ? `<span style="color:var(--amber)">+${koen(r.bonus)}</span><small>${esc(bonusText(r.items))}</small>` : r.raids ? "0" : "—"}</td><td class="num"><b>${r.raids ? koen(r.total) : "—"}</b></td></tr>`;
         }).join("")}</tbody>
       </table></div>
-      <p class="hint" style="margin-top:10px">Values in Koen. Loot is what the end-of-raid summary shows; Bonus is extracted bonus items (see Rules &amp; prizes); Total loot = Loot + Bonus, and that total decides each raid. A wiped duo scores 0 for that raid.</p>
+      <p class="hint" style="margin-top:10px">Values in Koen. Loot is what the end-of-raid summary shows; Bonus is extracted bonus items (see Rules &amp; prizes); Total loot = Loot + Bonus, and that total decides each raid. A wiped duo scores only what they put in retrieval (safe-box items don't count).</p>
     </section>`;
   }
 
@@ -1112,6 +1112,7 @@ ol.rules li::marker { color: var(--magenta); }
         <div class="panel"><div class="panel-head"><h3>How a raid is scored</h3></div>
           <div class="stack" style="font-size:.92rem">
             <p>Both duos run one raid each on the same map. Each duo's score is the <b>total value of loot both players extract</b>, read from the end-of-raid summary, <b>plus bonus items</b>.</p>
+            <p>If a duo wipes, only items they put in <b>retrieval</b> count (loot and bonus items). Items in the safe box don't count.</p>
             <p>Higher score advances. A dead-even tie is rerun.</p>
           </div>
         </div>
@@ -1276,12 +1277,12 @@ ol.rules li::marker { color: var(--magenta); }
     const c = compute(); const mt = allMatches(c).find((m) => m.key === S.modalKey);
     if (!mt) { closeModal(); return; }
     const res = mt.res; const editable = S.isAdmin && S.modalEdit; const hasTeams = mt.A.team && mt.B.team;
-    const side = (slot, l, sideKey) => `<div class="side ${mt.winner && mt.winner === slot.team && mt.status !== "bye" ? "win" : ""}"><span class="label">${slot.bye ? "Bye" : slot.seed ? "Seed " + slot.seed : "Waiting"}</span><b>${slot.team ? teamLabel(slot.team) : slot.bye ? "—" : esc(slot.note || "TBD")}</b><span class="muted" style="font-size:.85rem">${players(slot.team)}</span><span class="mono">${l == null ? "" : res["kia" + sideKey] ? "WIPED · 0" : koen(l)}</span>${l != null && bonusOf(res, sideKey.toLowerCase()) ? `<span class="hint">Loot ${koen(baseOf(res, sideKey.toLowerCase()))} + bonus ${koen(bonusOf(res, sideKey.toLowerCase()))}<br>${esc(bonusText(bonusCounts(res, sideKey.toLowerCase())))}</span>` : ""}</div>`;
+    const side = (slot, l, sideKey) => `<div class="side ${mt.winner && mt.winner === slot.team && mt.status !== "bye" ? "win" : ""}"><span class="label">${slot.bye ? "Bye" : slot.seed ? "Seed " + slot.seed : "Waiting"}</span><b>${slot.team ? teamLabel(slot.team) : slot.bye ? "—" : esc(slot.note || "TBD")}</b><span class="muted" style="font-size:.85rem">${players(slot.team)}</span><span class="mono">${l == null ? "" : res["kia" + sideKey] ? "WIPED · " + koen(l) + " retrieved" : koen(l)}</span>${l != null && bonusOf(res, sideKey.toLowerCase()) ? `<span class="hint">Loot ${koen(baseOf(res, sideKey.toLowerCase()))} + bonus ${koen(bonusOf(res, sideKey.toLowerCase()))}<br>${esc(bonusText(bonusCounts(res, sideKey.toLowerCase())))}</span>` : ""}</div>`;
     const v = (id, val) => esc(draft(id, val ?? ""));
     const form = editable ? `<form id="match-form" class="stack" data-key="${mt.key}">
         ${hasTeams ? `<div class="form-grid">
-          <label class="field"><span>${teamLabel(mt.A.team)} · loot (Koen)</span><input id="m-a" inputmode="numeric" placeholder="e.g. 1250000" value="${v("m-a", res.a)}"><label class="check"><input type="checkbox" id="m-kiaA" ${draft("m-kiaA", !!res.kiaA) ? "checked" : ""}> Wiped (scores 0)</label></label>
-          <label class="field"><span>${teamLabel(mt.B.team)} · loot (Koen)</span><input id="m-b" inputmode="numeric" placeholder="e.g. 980000" value="${v("m-b", res.b)}"><label class="check"><input type="checkbox" id="m-kiaB" ${draft("m-kiaB", !!res.kiaB) ? "checked" : ""}> Wiped (scores 0)</label></label>
+          <label class="field"><span>${teamLabel(mt.A.team)} · loot (Koen)</span><input id="m-a" inputmode="numeric" placeholder="e.g. 1250000" value="${v("m-a", res.a)}"><label class="check"><input type="checkbox" id="m-kiaA" ${draft("m-kiaA", !!res.kiaA) ? "checked" : ""}> Wiped · enter only what's in retrieval</label></label>
+          <label class="field"><span>${teamLabel(mt.B.team)} · loot (Koen)</span><input id="m-b" inputmode="numeric" placeholder="e.g. 980000" value="${v("m-b", res.b)}"><label class="check"><input type="checkbox" id="m-kiaB" ${draft("m-kiaB", !!res.kiaB) ? "checked" : ""}> Wiped · enter only what's in retrieval</label></label>
         </div>
         <div class="form-grid">${["A", "B"].map((sd) => `<fieldset class="bonus-set"><legend>${teamLabel(sd === "A" ? mt.A.team : mt.B.team)} · bonus items extracted</legend>${BONUS.map((x) => `<label class="bonus-row"><span>${esc(x.name)} <small class="muted">+${compact(x.v)}</small></span><input id="m-b${sd}-${x.k}" type="number" min="0" step="1" inputmode="numeric" value="${esc(draft(`m-b${sd}-${x.k}`, bonusCounts(res, sd.toLowerCase())[x.k] || ""))}" placeholder="0"></label>`).join("")}</fieldset>`).join("")}</div>` : `<p class="hint">Loot entry opens once both duos for this raid are known. You can set the time and map now.</p>`}
         <div class="form-grid">
@@ -1290,7 +1291,7 @@ ol.rules li::marker { color: var(--magenta); }
         </div>
         <label class="check"><input type="checkbox" id="m-live" ${draft("m-live", !!res.live) ? "checked" : ""}> Raid in progress (shows LIVE)</label>
         ${mt.la != null && mt.lb != null && mt.la === mt.lb ? `<label class="field"><span>Tie decided by rerun · winner</span><select id="m-tb"><option value="">Undecided</option><option value="a" ${res.tb === "a" ? "selected" : ""}>${teamLabel(mt.A.team)}</option><option value="b" ${res.tb === "b" ? "selected" : ""}>${teamLabel(mt.B.team)}</option></select></label>` : ""}
-        <p class="hint">Enter each duo's total extracted loot from the end-of-raid summary, plus how many of each bonus item they extracted. Score = loot + bonus. The higher number advances automatically. Leave a box empty until that duo's raid is done.</p>
+        <p class="hint">Enter each duo's total extracted loot from the end-of-raid summary, plus how many of each bonus item they extracted. Score = loot + bonus. If a duo wiped, tick Wiped and enter only the loot and bonus items they put in retrieval (safe-box items don't count). The higher number advances automatically. Leave a box empty until that duo's raid is done.</p>
         <div class="form-actions"><button class="primary" type="submit">Save result</button><button type="button" data-act="clear-match" class="danger">Clear this raid</button><button type="button" data-act="close">Cancel</button></div>
       </form>` : `<div class="form-actions"><button type="button" data-act="close">Close</button></div>`;
     const later = mt.winner && mt.r < (c.R - 1) ? `<p class="hint">${teamLabel(mt.winner)} moves on to the ${esc(c.names[mt.r + 1])}.</p>` : "";

@@ -32,7 +32,8 @@ A player who dies or fails to extract scores 0.
 ## Bonus items
 Each extracted bonus item adds to that raid's loot value, so it counts toward who advances:
 Secret document +30M, Thermal imager +10M, Utopia +7M, Thermal scope +5M, any other red item
-+3M, Dogtag +2M (Koen). Wiped duos score 0. Standings show Loot, Bonus and Total loot.
++3M, Dogtag +2M (Koen). A wiped duo scores only what they put in retrieval (loot and bonus
+items); safe-box items don't count. Standings show Loot, Bonus and Total loot.
 
 ## Pages
 - **Bracket draw**: second live wheel that seeds the drawn duos into the bracket
