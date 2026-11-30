@@ -336,6 +336,12 @@ input[type="checkbox"] { accent-color: var(--cyan); }
 .gold-card .label { color: var(--amber); }
 .gold-card b { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 1.15rem; text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
 
+.bonus-cell small { display: block; font-family: var(--font-body); font-size: .72rem; color: var(--muted); white-space: normal; max-width: 180px; margin-left: auto; }
+.bonus-set { border: 1px solid var(--line); padding: 8px 10px 10px; margin: 0; display: grid; gap: 6px; min-width: 0; }
+.bonus-set legend { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--amber); padding: 0 4px; }
+.bonus-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 8px; align-items: center; font-size: .85rem; }
+.bonus-row input { padding: 4px 6px; text-align: right; }
+
 /* tables & lists */
 th { color: color-mix(in srgb, var(--cyan) 65%, var(--muted)); font-style: italic; }
 tr.champ td { background: color-mix(in srgb, var(--amber) 10%, transparent); }
@@ -438,11 +444,27 @@ ol.rules li::marker { color: var(--magenta); }
     return `Round ${r + 1}`;
   }
   const labelOf = (t) => (t ? entryLabel(t.name, t.p1, t.p2) : "");
-  function score(res, side) {
+  const BONUS = [
+    { k: "secret", name: "Secret document", v: 30e6 },
+    { k: "imager", name: "Thermal imager", v: 10e6 },
+    { k: "utopia", name: "Utopia", v: 7e6 },
+    { k: "scope", name: "Thermal scope", v: 5e6 },
+    { k: "red", name: "Other red item", note: "any red item not listed above", v: 3e6 },
+    { k: "dogtag", name: "Dogtag", v: 2e6 },
+  ];
+  const bonusCounts = (res, side) => { const b = (res && res["bonus" + side.toUpperCase()]) || {}; const o = {}; for (const x of BONUS) { const n = Math.max(0, parseInt(b[x.k], 10) || 0); if (n) o[x.k] = n; } return o; };
+  function baseOf(res, side) {
     if (res["kia" + side.toUpperCase()]) return 0;
     const v = res[side];
     return typeof v === "number" && isFinite(v) ? v : null;
   }
+  function bonusOf(res, side) {
+    if (res["kia" + side.toUpperCase()]) return 0;
+    const c = bonusCounts(res, side); return BONUS.reduce((sum, x) => sum + (c[x.k] || 0) * x.v, 0);
+  }
+  // Raid score = extracted loot + bonus items; wiped duos extract nothing.
+  function score(res, side) { const base = baseOf(res, side); return base == null ? null : base + bonusOf(res, side); }
+  const bonusText = (counts) => BONUS.filter((x) => counts[x.k]).map((x) => `${counts[x.k]}× ${x.name}`).join(", ");
   function compute() {
     const br = S.bracket; const teams = (br && Array.isArray(br.teams)) ? br.teams : [];
     if (teams.length < 2) return null;
@@ -514,13 +536,17 @@ ol.rules li::marker { color: var(--magenta); }
   }
   function allMatches(c) { return c ? c.rounds.flat() : []; }
   function standings(c) {
-    const rows = new Map(c.teams.map((t, i) => [t.id, { t, seed: i + 1, raids: 0, total: 0, best: 0, wins: 0, reached: 0, out: null }]));
+    const rows = new Map(c.teams.map((t, i) => [t.id, { t, seed: i + 1, raids: 0, total: 0, loot: 0, bonus: 0, items: {}, best: 0, wins: 0, reached: 0, out: null }]));
     for (const mt of allMatches(c)) {
-      for (const [slot, l] of [[mt.A, mt.la], [mt.B, mt.lb]]) {
+      for (const [slot, l, side] of [[mt.A, mt.la, "a"], [mt.B, mt.lb, "b"]]) {
         if (!slot.team) continue;
         const row = rows.get(slot.team.id); if (!row) continue;
         row.reached = Math.max(row.reached, mt.r);
-        if (l != null) { row.raids++; row.total += l; row.best = Math.max(row.best, l); }
+        if (l != null) {
+          const bon = bonusOf(mt.res, side);
+          row.raids++; row.total += l; row.bonus += bon; row.loot += l - bon; row.best = Math.max(row.best, l);
+          if (!mt.res["kia" + side.toUpperCase()]) { const bc = bonusCounts(mt.res, side); for (const k in bc) row.items[k] = (row.items[k] || 0) + bc[k]; }
+        }
       }
       if (mt.winner && mt.status !== "bye") rows.get(mt.winner.id).wins++;
       if (mt.loser && !mt.secondChance) rows.get(mt.loser.id).out = mt.r;
@@ -745,14 +771,14 @@ ol.rules li::marker { color: var(--magenta); }
     return `<section class="panel">
       <div class="panel-head"><h2>Standings</h2><span class="hint">Ranked by how far each duo got, then total loot extracted</span></div>
       <div class="table-frame"><table>
-        <thead><tr><th>#</th><th>Duo</th><th>Status</th><th class="num">Raids</th><th class="num">Wins</th><th class="num">Best raid</th><th class="num">Total loot</th></tr></thead>
+        <thead><tr><th>#</th><th>Duo</th><th>Status</th><th class="num">Raids</th><th class="num">Wins</th><th class="num">Best raid</th><th class="num">Loot</th><th class="num">Bonus</th><th class="num">Total loot</th></tr></thead>
         <tbody>${rows.map((r, i) => {
           const champ = c.champion && c.champion.id === r.t.id;
           const status = champ ? `<span class="chip amber">Champion</span>` : r.out != null ? `<span class="chip kia">Out · ${esc(c.names[r.out])}</span>` : `<span class="chip done">Alive · ${esc(c.names[r.reached] || "Final")}</span>`;
-          return `<tr class="${champ ? "champ" : ""}"><td class="mono muted">${i + 1}</td><td class="team-cell"><b>${teamLabel(r.t)}</b><small>${players(r.t)} · seed ${r.seed}</small></td><td>${status}</td><td class="num">${r.raids}</td><td class="num">${r.wins}</td><td class="num">${r.raids ? koen(r.best) : "—"}</td><td class="num">${r.raids ? koen(r.total) : "—"}</td></tr>`;
+          return `<tr class="${champ ? "champ" : ""}"><td class="mono muted">${i + 1}</td><td class="team-cell"><b>${teamLabel(r.t)}</b><small>${players(r.t)} · seed ${r.seed}</small></td><td>${status}</td><td class="num">${r.raids}</td><td class="num">${r.wins}</td><td class="num">${r.raids ? koen(r.best) : "—"}</td><td class="num">${r.raids ? koen(r.loot) : "—"}</td><td class="num bonus-cell">${r.bonus ? `<span style="color:var(--amber)">+${koen(r.bonus)}</span><small>${esc(bonusText(r.items))}</small>` : r.raids ? "0" : "—"}</td><td class="num"><b>${r.raids ? koen(r.total) : "—"}</b></td></tr>`;
         }).join("")}</tbody>
       </table></div>
-      <p class="hint" style="margin-top:10px">Loot in Koen, as shown on the end-of-raid summary. A wiped duo scores 0 for that raid.</p>
+      <p class="hint" style="margin-top:10px">Values in Koen. Loot is what the end-of-raid summary shows; Bonus is extracted bonus items (see Rules &amp; prizes); Total loot = Loot + Bonus, and that total decides each raid. A wiped duo scores 0 for that raid.</p>
     </section>`;
   }
 
@@ -1085,9 +1111,13 @@ ol.rules li::marker { color: var(--magenta); }
         </div>
         <div class="panel"><div class="panel-head"><h3>How a raid is scored</h3></div>
           <div class="stack" style="font-size:.92rem">
-            <p>Both duos run one raid each on the same map. Each duo's score is the <b>total value of loot both players extract</b>, read from the end-of-raid summary.</p>
+            <p>Both duos run one raid each on the same map. Each duo's score is the <b>total value of loot both players extract</b>, read from the end-of-raid summary, <b>plus bonus items</b>.</p>
             <p>Higher score advances. A dead-even tie is rerun.</p>
           </div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>Bonus items</h3><span class="label">Added to loot value</span></div>
+          ${BONUS.map((x) => `<div class="prize"><b>${esc(x.name)}${x.note ? ` <small class="muted" style="font-family:var(--font-body);font-style:normal;font-weight:400;text-transform:none;font-size:.8rem">(${esc(x.note)})</small>` : ""}</b><span>+${koen(x.v)} Koen</span></div>`).join("")}
+          <p class="hint" style="margin-top:10px">Each extracted bonus item adds its value to the duo's raid score, per item.</p>
         </div>
         ${C.contact ? `<div class="panel"><div class="panel-head"><h3>Contact</h3></div><p>${esc(C.contact)}</p></div>` : ""}
       </div></section>`;
@@ -1246,20 +1276,21 @@ ol.rules li::marker { color: var(--magenta); }
     const c = compute(); const mt = allMatches(c).find((m) => m.key === S.modalKey);
     if (!mt) { closeModal(); return; }
     const res = mt.res; const editable = S.isAdmin && S.modalEdit; const hasTeams = mt.A.team && mt.B.team;
-    const side = (slot, l, sideKey) => `<div class="side ${mt.winner && mt.winner === slot.team && mt.status !== "bye" ? "win" : ""}"><span class="label">${slot.bye ? "Bye" : slot.seed ? "Seed " + slot.seed : "Waiting"}</span><b>${slot.team ? teamLabel(slot.team) : slot.bye ? "—" : esc(slot.note || "TBD")}</b><span class="muted" style="font-size:.85rem">${players(slot.team)}</span><span class="mono">${l == null ? "" : res["kia" + sideKey] ? "WIPED · 0" : koen(l)}</span></div>`;
+    const side = (slot, l, sideKey) => `<div class="side ${mt.winner && mt.winner === slot.team && mt.status !== "bye" ? "win" : ""}"><span class="label">${slot.bye ? "Bye" : slot.seed ? "Seed " + slot.seed : "Waiting"}</span><b>${slot.team ? teamLabel(slot.team) : slot.bye ? "—" : esc(slot.note || "TBD")}</b><span class="muted" style="font-size:.85rem">${players(slot.team)}</span><span class="mono">${l == null ? "" : res["kia" + sideKey] ? "WIPED · 0" : koen(l)}</span>${l != null && bonusOf(res, sideKey.toLowerCase()) ? `<span class="hint">Loot ${koen(baseOf(res, sideKey.toLowerCase()))} + bonus ${koen(bonusOf(res, sideKey.toLowerCase()))}<br>${esc(bonusText(bonusCounts(res, sideKey.toLowerCase())))}</span>` : ""}</div>`;
     const v = (id, val) => esc(draft(id, val ?? ""));
     const form = editable ? `<form id="match-form" class="stack" data-key="${mt.key}">
         ${hasTeams ? `<div class="form-grid">
           <label class="field"><span>${teamLabel(mt.A.team)} · loot (Koen)</span><input id="m-a" inputmode="numeric" placeholder="e.g. 1250000" value="${v("m-a", res.a)}"><label class="check"><input type="checkbox" id="m-kiaA" ${draft("m-kiaA", !!res.kiaA) ? "checked" : ""}> Wiped (scores 0)</label></label>
           <label class="field"><span>${teamLabel(mt.B.team)} · loot (Koen)</span><input id="m-b" inputmode="numeric" placeholder="e.g. 980000" value="${v("m-b", res.b)}"><label class="check"><input type="checkbox" id="m-kiaB" ${draft("m-kiaB", !!res.kiaB) ? "checked" : ""}> Wiped (scores 0)</label></label>
-        </div>` : `<p class="hint">Loot entry opens once both duos for this raid are known. You can set the time and map now.</p>`}
+        </div>
+        <div class="form-grid">${["A", "B"].map((sd) => `<fieldset class="bonus-set"><legend>${teamLabel(sd === "A" ? mt.A.team : mt.B.team)} · bonus items extracted</legend>${BONUS.map((x) => `<label class="bonus-row"><span>${esc(x.name)} <small class="muted">+${compact(x.v)}</small></span><input id="m-b${sd}-${x.k}" type="number" min="0" step="1" inputmode="numeric" value="${esc(draft(`m-b${sd}-${x.k}`, bonusCounts(res, sd.toLowerCase())[x.k] || ""))}" placeholder="0"></label>`).join("")}</fieldset>`).join("")}</div>` : `<p class="hint">Loot entry opens once both duos for this raid are known. You can set the time and map now.</p>`}
         <div class="form-grid">
           <label class="field"><span>Map</span><select id="m-map"><option value="">Not set</option>${MAPS.map((m) => `<option ${draft("m-map", res.map) === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
           <label class="field"><span>Raid time</span><input id="m-time" type="datetime-local" value="${v("m-time", toLocalInput(res.time))}"></label>
         </div>
         <label class="check"><input type="checkbox" id="m-live" ${draft("m-live", !!res.live) ? "checked" : ""}> Raid in progress (shows LIVE)</label>
         ${mt.la != null && mt.lb != null && mt.la === mt.lb ? `<label class="field"><span>Tie decided by rerun · winner</span><select id="m-tb"><option value="">Undecided</option><option value="a" ${res.tb === "a" ? "selected" : ""}>${teamLabel(mt.A.team)}</option><option value="b" ${res.tb === "b" ? "selected" : ""}>${teamLabel(mt.B.team)}</option></select></label>` : ""}
-        <p class="hint">Enter each duo's total extracted loot from the end-of-raid summary. The higher number advances automatically. Leave a box empty until that duo's raid is done.</p>
+        <p class="hint">Enter each duo's total extracted loot from the end-of-raid summary, plus how many of each bonus item they extracted. Score = loot + bonus. The higher number advances automatically. Leave a box empty until that duo's raid is done.</p>
         <div class="form-actions"><button class="primary" type="submit">Save result</button><button type="button" data-act="clear-match" class="danger">Clear this raid</button><button type="button" data-act="close">Cancel</button></div>
       </form>` : `<div class="form-actions"><button type="button" data-act="close">Close</button></div>`;
     const later = mt.winner && mt.r < (c.R - 1) ? `<p class="hint">${teamLabel(mt.winner)} moves on to the ${esc(c.names[mt.r + 1])}.</p>` : "";
@@ -1449,6 +1480,7 @@ ol.rules li::marker { color: var(--magenta); }
       const a = $("#m-a") ? parseLoot($("#m-a").value) : null, b = $("#m-b") ? parseLoot($("#m-b").value) : null;
       if (Number.isNaN(a) || Number.isNaN(b)) { toast("Loot must be a number, like 1250000 or 1.25m.", true); return; }
       const res = { a, b, kiaA: !!$("#m-kiaA")?.checked, kiaB: !!$("#m-kiaB")?.checked, map: $("#m-map").value || null, time: fromLocalInput($("#m-time").value), live: $("#m-live").checked };
+      for (const sd of ["A", "B"]) { const o = {}; for (const x of BONUS) { const el = $(`#m-b${sd}-${x.k}`); const n = el ? Math.max(0, parseInt(el.value, 10) || 0) : 0; if (n) o[x.k] = n; } res["bonus" + sd] = o; }
       const tb = $("#m-tb"); res.tb = tb ? (tb.value || null) : null;
       if ((res.a != null || res.kiaA) && (res.b != null || res.kiaB)) res.live = false;
       const matches = { ...(S.bracket?.matches || {}), [key]: res };

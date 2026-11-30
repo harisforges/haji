@@ -29,6 +29,11 @@ Quarterfinals (2 raids + golden ticket), Semifinals (upper + lower), Final. Both
 extract the higher total loot value (Koen, from the end-of-raid summary) advances.
 A player who dies or fails to extract scores 0.
 
+## Bonus items
+Each extracted bonus item adds to that raid's loot value, so it counts toward who advances:
+Secret document +30M, Thermal imager +10M, Utopia +7M, Thermal scope +5M, any other red item
++3M, Dogtag +2M (Koen). Wiped duos score 0. Standings show Loot, Bonus and Total loot.
+
 ## Pages
 - **Bracket draw**: second live wheel that seeds the drawn duos into the bracket
 - **Duo draw**: live spin wheel, drawn duos, player pool (organizer adds players, spins, undoes, restarts; stream mode for screen sharing)
