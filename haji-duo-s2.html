@@ -789,6 +789,7 @@ ol.rules li::marker { color: var(--magenta); }
     const waitlist = Array.isArray(d.waitlist) ? d.waitlist : [];
     return { d, pool, duos, byId, remaining, open, waitlist, spin: d.spin || null };
   }
+  const bracketLocked = () => !!(S.bracket && S.bracket.locked && !S.bracket.example && (S.bracket.teams || []).length);
   const maxPlayers = () => { const n = parseInt(cfg().maxPlayers, 10); return n > 1 ? n : 20; };
   function fillFromWaitlist(pool, waitlist) {
     const max = maxPlayers(); let promoted = 0;
@@ -875,7 +876,7 @@ ol.rules li::marker { color: var(--magenta); }
     const admin = S.isAdmin ? `
       <div class="spin-controls">${gp || isGoldSpin ? `<button class="primary big" data-act="gold-spin" ${S.animating ? "disabled" : ""}>Spin golden ticket · ${esc(gp ? gp.name : "")}</button>` : `<button class="primary big" data-act="seed-spin" ${!T.remaining.length || S.animating ? "disabled" : ""}>${T.remaining.length ? `Spin · seed ${T.order.length + 1}` : n ? "Bracket set" : "No duos yet"}</button>`}</div>
       <div class="spin-controls">
-        ${lastGold ? `<button class="small" data-act="gold-undo" ${S.animating ? "disabled" : ""}>Undo golden ticket</button>` : `<button class="small" data-act="seed-undo" ${!T.order.length || S.animating ? "disabled" : ""}>Undo last pick</button>`}
+        ${lastGold ? `<button class="small" data-act="gold-undo" ${S.animating ? "disabled" : ""}>Undo golden ticket</button>` : `<button class="small" data-act="seed-undo" ${!T.order.length || S.animating || (bracketLocked() && !T.remaining.length) ? "disabled" : ""} title="${bracketLocked() && !T.remaining.length ? "The bracket is locked. Unlock it in Admin to redo the draw." : ""}">Undo last pick</button>`}
         <button class="small" data-act="sound" aria-pressed="${S.sound}">Sound ${S.sound ? "on" : "off"}</button>
         <button class="small" data-act="focus">Stream mode</button>
         <button class="small focus-exit" data-act="focus">Exit stream mode</button>
@@ -1211,11 +1212,11 @@ ol.rules li::marker { color: var(--magenta); }
           ${D.waitlist.length ? `<div class="list">${D.waitlist.map((w, i) => `<div class="row"><span class="mono muted">${i + 1}</span><div class="grow">${esc(w.name)}</div><button class="small danger" data-act="wl-remove" data-id="${esc(w.id)}">Remove</button></div>`).join("")}</div>` : `<p class="hint">Sign-ups after the pool is full wait here, first come first served.</p>`}
         </div>
         <div class="form-actions" style="margin-top:14px">
-          <button class="primary" data-act="start-seed-draw" ${complete < 2 ? "disabled" : ""}>Start bracket draw with ${complete} duos</button>
-          <button data-act="send-duos" ${complete < 2 ? "disabled" : ""}>Skip the wheel · seed in draw order</button>
-          <button class="danger" data-act="reset-draw" ${D.duos.length ? "" : "disabled"}>Restart duo draw</button>
+          <button class="primary" data-act="start-seed-draw" ${complete < 2 || bracketLocked() ? "disabled" : ""}>Start bracket draw with ${complete} duos</button>
+          <button data-act="send-duos" ${complete < 2 || bracketLocked() ? "disabled" : ""}>Skip the wheel · seed in draw order</button>
+          <button class="danger" data-act="reset-draw" ${D.duos.length && !bracketLocked() ? "" : "disabled"}>Restart duo draw</button>
         </div>
-        <p class="hint" style="margin-top:8px">The bracket draw puts these duos on a second wheel; each spin places one duo into the next bracket slot, and the finished order replaces the bracket's duos and results. ${T.entries.length ? `Bracket draw in progress: ${T.order.length} of ${T.entries.length} placed.` : ""}</p>
+        <p class="hint" style="margin-top:8px">${bracketLocked() ? `<b style="color:var(--amber)">The bracket is locked, so the duo draw and bracket draw can't be redone.</b> Unlock the bracket below in Duos &amp; seeds to change them. ` : ""}The bracket draw puts these duos on a second wheel; each spin places one duo into the next bracket slot, and the finished order replaces the bracket's duos and results. ${T.entries.length ? `Bracket draw in progress: ${T.order.length} of ${T.entries.length} placed.` : ""}</p>
       </section>`;
   }
 
@@ -1340,12 +1341,14 @@ ol.rules li::marker { color: var(--magenta); }
       if (last.p2) last.p2 = null; else duos.pop();
       queueWrite(() => S.db.doc("draw/main").set({ ...D.d, duos, spin: null, updatedAt: new Date().toISOString() }), "Last pick undone");
     } else if (act === "reset-draw") {
+      if (bracketLocked()) { toast("The bracket is locked. Unlock it in Admin to restart the duo draw.", true); return; }
       if (!arm(el)) return; const D = drawState();
       queueWrite(() => S.db.doc("draw/main").set({ pool: D.pool, duos: [], spin: null, updatedAt: new Date().toISOString() }), "Draw restarted");
     } else if (act === "wl-remove") {
       if (!arm(el)) return; const D = drawState(); const waitlist = D.waitlist.filter((w) => w.id !== el.dataset.id);
       queueWrite(() => S.db.doc("draw/main").set({ ...D.d, waitlist, updatedAt: new Date().toISOString() }), "Removed from the waitlist");
     } else if (act === "start-seed-draw") {
+      if (bracketLocked()) { toast("The bracket is locked. Unlock it in Admin to redo the draw.", true); return; }
       const D = drawState(); const done = D.duos.filter((x) => x.p2); if (done.length < 2) return;
       const T = seedState(); if (T.order.length && !arm(el)) return;
       const entries = done.map((x) => { const p1 = pname(D, x.p1), p2 = pname(D, x.p2); return { id: x.id, name: x.name, p1, p2, label: entryLabel(x.name, p1, p2) }; });
@@ -1376,8 +1379,10 @@ ol.rules li::marker { color: var(--magenta); }
       saveBracket({ golden: g }, "Golden ticket undone");
     } else if (act === "seed-undo") {
       const T = seedState(); if (!T.order.length) return;
+      if (bracketLocked() && !T.remaining.length) { toast("The bracket is locked. Unlock it in Admin to redo the draw.", true); return; }
       queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, order: T.order.slice(0, -1), spin: null, updatedAt: new Date().toISOString() }), "Last pick undone");
     } else if (act === "send-duos") {
+      if (bracketLocked()) { toast("The bracket is locked. Unlock it in Admin to replace its duos.", true); return; }
       const D = drawState(); const done = D.duos.filter((x) => x.p2);
       if (done.length < 2) return;
       if ((S.bracket?.teams || []).length && !S.bracket?.example && !arm(el)) return;
