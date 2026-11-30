@@ -21,10 +21,11 @@ spin at a time; the finished order becomes the bracket.
 
 ## Format
 Single elimination, head-to-head, pairing seeds 1 & 2, 3 & 4 and so on. When a round has an
-odd number of duos, one duo gets a golden ticket and advances without an opponent: in round 1
-it's the last seed drawn; in later rounds it's spun live on the Bracket draw tab. With 10 duos:
-Round 1 (5 raids), Quarterfinals (2 raids + golden ticket), Semifinals (1 raid + golden ticket),
-Final. Both duos run one raid; the duo whose two players
+odd number of duos, one duo gets a golden ticket and skips that round: in round 1 it's the
+last seed drawn; in later rounds it's spun live on the Bracket draw tab. With 3 duos left, the
+two raid winners play the upper semifinal (winner to the Final) and its loser plays the golden
+ticket duo in the lower semifinal (winner to the Final). With 10 duos: Round 1 (5 raids),
+Quarterfinals (2 raids + golden ticket), Semifinals (upper + lower), Final. Both duos run one raid; the duo whose two players
 extract the higher total loot value (Koen, from the end-of-raid summary) advances.
 A player who dies or fails to extract scores 0.
 
