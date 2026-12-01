@@ -764,21 +764,59 @@ ol.rules li::marker { color: var(--magenta); }
   }
 
   // ----- standings -----
+  // Standings count each round on its own: no totals carried over from earlier rounds.
+  function roundRows(c, r) {
+    const rows = [];
+    const g = c.goldens[r];
+    if (g && g.team) rows.push({ t: g.team, seed: c.teams.indexOf(g.team) + 1, golden: true, base: null, bonus: 0, total: null, items: {}, mt: null });
+    for (const mt of c.rounds[r]) {
+      for (const [slot, side] of [[mt.A, "a"], [mt.B, "b"]]) {
+        if (!slot.team) continue;
+        const total = side === "a" ? mt.la : mt.lb;
+        rows.push({ t: slot.team, seed: c.teams.indexOf(slot.team) + 1, golden: false, base: total == null ? null : baseOf(mt.res, side), bonus: total == null ? 0 : bonusOf(mt.res, side), total, items: total == null ? {} : bonusCounts(mt.res, side), wiped: !!mt.res["kia" + side.toUpperCase()], mt });
+      }
+    }
+    return rows.sort((a, b) => ((b.total == null ? -1 : b.total) - (a.total == null ? -1 : a.total)) || (a.golden - b.golden) || (a.seed - b.seed));
+  }
+  function defaultStandRound(c) {
+    let last = 0;
+    for (let r = 0; r < c.R; r++) if (c.rounds[r].some((m) => m.A.team || m.B.team) || (c.goldens[r] && c.goldens[r].team)) last = r;
+    return last;
+  }
   function vStandings() {
     const c = compute();
     if (!c) return `<section class="panel"><div class="panel-head"><h2>Standings</h2></div><div class="empty"><b>No standings yet</b><span>Standings track every duo's loot once the bracket is drawn.</span></div></section>`;
-    const rows = standings(c);
+    const r = S.standRound != null && S.standRound < c.R ? S.standRound : defaultStandRound(c);
+    const rows = roundRows(c, r);
+    const picker = c.rounds.map((rd, k) => {
+      const known = rd.some((m) => m.A.team || m.B.team) || (c.goldens[k] && c.goldens[k].team);
+      return `<button class="small ${k === r ? "primary" : ""}" data-act="stand-round" data-r="${k}" aria-pressed="${k === r}" ${known ? "" : "disabled"}>${esc(c.names[k])}</button>`;
+    }).join("");
+    const result = (row) => {
+      if (row.golden) return `<span class="chip amber">Golden ticket</span>`;
+      const mt = row.mt;
+      if (mt.status === "live") return `<span class="chip live">Live</span>`;
+      if (mt.status === "tie") return `<span class="chip amber">Tie · rerun</span>`;
+      if (mt.winner === row.t) return mt.r === c.R - 1 ? `<span class="chip amber">Champion</span>` : `<span class="chip done">Advanced</span>`;
+      if (mt.loser === row.t) return mt.secondChance ? `<span class="chip amber">To lower semi</span>` : mt.r === c.R - 1 ? `<span class="chip done">Runner-up</span>` : `<span class="chip kia">Out</span>`;
+      return `<span class="chip">${validDate(mt.res.time) ? esc(shortFmt.format(validDate(mt.res.time))) : "Waiting"}</span>`;
+    };
+    const body = rows.length ? rows.map((row, i) => `<tr class="${row.mt && row.mt.winner === row.t && row.mt.r === c.R - 1 ? "champ" : ""}">
+        <td class="mono muted">${row.total == null ? "—" : i + 1}</td>
+        <td class="team-cell"><b>${teamLabel(row.t)}</b><small>${players(row.t)}${row.mt ? ` · ${esc(row.mt.name === c.names[r] ? "Raid " + (row.mt.m + 1) : row.mt.name)}` : ""}</small></td>
+        <td>${result(row)}</td>
+        <td class="num">${row.total == null ? "—" : row.wiped ? `<span title="Wiped: retrieval only">${koen(row.base)}*</span>` : koen(row.base)}</td>
+        <td class="num bonus-cell">${row.total == null ? "—" : row.bonus ? `<span style="color:var(--amber)">+${koen(row.bonus)}</span><small>${esc(bonusText(row.items))}</small>` : "0"}</td>
+        <td class="num"><b>${row.total == null ? "—" : koen(row.total)}</b></td></tr>`).join("")
+      : `<tr><td colspan="6" class="muted">No duos in this round yet.</td></tr>`;
     return `<section class="panel">
-      <div class="panel-head"><h2>Standings</h2><span class="hint">Ranked by how far each duo got, then total loot extracted</span></div>
+      <div class="panel-head"><h2>Standings · ${esc(c.names[r])}</h2><span class="hint">Each round counts on its own; nothing carries over from earlier rounds</span></div>
+      <div class="form-actions" style="margin-bottom:14px" role="group" aria-label="Choose a round">${picker}</div>
       <div class="table-frame"><table>
-        <thead><tr><th>#</th><th>Duo</th><th>Status</th><th class="num">Raids</th><th class="num">Wins</th><th class="num">Best raid</th><th class="num">Loot</th><th class="num">Bonus</th><th class="num">Total loot</th></tr></thead>
-        <tbody>${rows.map((r, i) => {
-          const champ = c.champion && c.champion.id === r.t.id;
-          const status = champ ? `<span class="chip amber">Champion</span>` : r.out != null ? `<span class="chip kia">Out · ${esc(c.names[r.out])}</span>` : `<span class="chip done">Alive · ${esc(c.names[r.reached] || "Final")}</span>`;
-          return `<tr class="${champ ? "champ" : ""}"><td class="mono muted">${i + 1}</td><td class="team-cell"><b>${teamLabel(r.t)}</b><small>${players(r.t)} · seed ${r.seed}</small></td><td>${status}</td><td class="num">${r.raids}</td><td class="num">${r.wins}</td><td class="num">${r.raids ? koen(r.best) : "—"}</td><td class="num">${r.raids ? koen(r.loot) : "—"}</td><td class="num bonus-cell">${r.bonus ? `<span style="color:var(--amber)">+${koen(r.bonus)}</span><small>${esc(bonusText(r.items))}</small>` : r.raids ? "0" : "—"}</td><td class="num"><b>${r.raids ? koen(r.total) : "—"}</b></td></tr>`;
-        }).join("")}</tbody>
+        <thead><tr><th>#</th><th>Duo</th><th>Result</th><th class="num">Loot</th><th class="num">Bonus</th><th class="num">Total loot</th></tr></thead>
+        <tbody>${body}</tbody>
       </table></div>
-      <p class="hint" style="margin-top:10px">Values in Koen. Loot is what the end-of-raid summary shows; Bonus is extracted bonus items (see Rules &amp; prizes); Total loot = Loot + Bonus, and that total decides each raid. A wiped duo scores only what they put in retrieval (safe-box items don't count).</p>
+      <p class="hint" style="margin-top:10px">Ranked by this round's total loot. Values in Koen: Loot is what the end-of-raid summary shows, Bonus is extracted bonus items (see Rules &amp; prizes), and Total loot = Loot + Bonus decides each raid. * Wiped: only what was put in retrieval counts (safe-box items don't).</p>
     </section>`;
   }
 
@@ -1338,6 +1376,7 @@ ol.rules li::marker { color: var(--magenta); }
     if (act === "backdrop") { if (e.target === el) closeModal(); return; }
     if (act === "close") { closeModal(); return; }
     if (act === "match") { openMatch(el.dataset.key, el.dataset.edit === "1"); return; }
+    if (act === "stand-round") { S.standRound = +el.dataset.r; render(); return; }
     if (act === "sound") {
       S.sound = !S.sound;
       if (S.sound && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { actx = null; } }

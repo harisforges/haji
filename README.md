@@ -40,7 +40,7 @@ items); safe-box items don't count. Standings show Loot, Bonus and Total loot.
 - **Duo draw**: live spin wheel, drawn duos, player pool (organizer adds players, spins, undoes, restarts; stream mode for screen sharing)
 - **Overview**: countdown to the draw or next raid, live raid, stats, biggest hauls
 - **Bracket**: live bracket; organizers click a raid to enter loot, map, time and live status
-- **Standings**: every duo ranked by how far they got, then total loot
+- **Standings**: one table per round (each round counts on its own), ranked by that round's total loot
 - **Schedule**: raids by day in the viewer's local time
 - **Rules & prizes**, **Hall of fame** (Season 2 champion fills in automatically)
 - **Admin** (page owner only): results & schedule, player pool and sign-up sync, duo names and players, seeds, event info, hall of fame
