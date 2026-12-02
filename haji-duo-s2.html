@@ -471,6 +471,7 @@ ol.rules li::marker { color: var(--magenta); }
     const matches = (br && br.matches) || {};
     const golden = (br && br.golden) || {};
     const pairOrder = (br && br.pairOrder) || {};
+    const firstPlay = (br && br.firstPlay) || {};
     const rounds = [], goldens = [], entrantsBy = [], names = [], pairings = [];
     const seedOf = (t) => (t ? teams.indexOf(t) + 1 : null);
     const build = (r, m, A, B, name) => {
@@ -497,7 +498,11 @@ ol.rules li::marker { color: var(--magenta); }
         const hold = entrants[hi]; const pair = entrants.filter((_, i) => i !== hi);
         const up = build(r, 0, { team: pair[0].team, seed: pair[0].seed }, { team: pair[1].team, seed: pair[1].seed }, "Upper semifinal");
         up.secondChance = true;
+        // Upper semi: who raids first is spun live. Lower semi: the golden ticket duo always raids first.
+        if (up.A.team && up.B.team && [up.A.team.id, up.B.team.id].includes(firstPlay[up.key])) up.first = firstPlay[up.key];
+        up.firstDraw = !!(up.A.team && up.B.team);
         const low = build(r, 1, { team: hold.team, seed: hold.seed, note: gi >= 0 ? "Golden ticket duo" : "TBD" }, { team: up.loser, seed: seedOf(up.loser), note: "Upper semi loser" }, "Lower semifinal");
+        if (hold.team) low.first = hold.team.id;
         rounds.push([up, low]); goldens.push(null);
         entrants = [up.winner ? { team: up.winner, seed: seedOf(up.winner) } : { team: null, seed: null }, low.winner ? { team: low.winner, seed: seedOf(low.winner) } : { team: null, seed: null }];
         continue;
@@ -537,6 +542,11 @@ ol.rules li::marker { color: var(--magenta); }
     }
     const R = rounds.length; const final = rounds[R - 1][0];
     return { rounds, R, teams, goldens, pairings, entrants: entrantsBy, names, champion: final.winner, runnerUp: final.loser, final };
+  }
+  function firstPending(c) {
+    if (!c) return null;
+    for (const mt of allMatches(c)) if (mt.firstDraw && !mt.first) return { mt, name: mt.name, entrants: [mt.A.team, mt.B.team] };
+    return null;
   }
   function pairPending(c) {
     if (!c) return null;
@@ -746,7 +756,7 @@ ol.rules li::marker { color: var(--magenta); }
     const cls = slot.bye ? "bye" : !slot.team ? "tbd" : mt.winner === slot.team && mt.status !== "bye" ? "win" : mt.loser === slot.team ? "lose" : "";
     const name = slot.bye ? "Bye" : slot.team ? teamLabel(slot.team) : esc(slot.note || "TBD");
     const kia = mt.res["kia" + side];
-    const lv = l == null ? "" : kia ? (l ? `WIPED·${compact(l)}` : "WIPED") : compact(l);
+    const lv = l == null ? (mt.first && slot.team && mt.first === slot.team.id ? `<span style="color:var(--amber)" title="Raids first">1ST</span>` : "") : kia ? (l ? `WIPED·${compact(l)}` : "WIPED") : compact(l);
     return `<div class="slot ${cls}"><span class="seed">${slot.seed && slot.team ? slot.seed : ""}</span><span class="nm" title="${slot.team ? esc(slot.team.name) : ""}">${name}</span><span class="lv">${lv}</span></div>`;
   }
   function metaLine(mt) {
@@ -959,9 +969,15 @@ ol.rules li::marker { color: var(--magenta); }
     const lastPair = T.spin && T.spin.kind === "pair" ? T.spin : null;
     const isPairSpin = S.animating && lastPair && S.animating === lastPair.id;
     const pp = !T.remaining.length && !hidden && !gp && !isGoldSpin ? pairPending(C2) : null;
-    const pairRound = pp ? pp.r : lastPair ? lastPair.round : null;
+    const lastFirst = T.spin && T.spin.kind === "first" ? T.spin : null;
+    const isFirstSpin = S.animating && lastFirst && S.animating === lastFirst.id;
+    const fp = !T.remaining.length && !hidden && !gp && !isGoldSpin && !pp && !isPairSpin ? firstPending(C2) : null;
+    const firstMt = C2 ? (fp ? fp.mt : lastFirst ? allMatches(C2).find((m) => m.key === lastFirst.key) : null) : null;
+    const pairRound = fp || isFirstSpin ? null : pp ? pp.r : lastPair ? lastPair.round : null;
     let reveal;
-    if (isPairSpin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Drawing ${esc((C2 && C2.names[lastPair.round]) || "")} matchups…</span><b>?</b></div>`;
+    if (isFirstSpin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Upper semifinal · who raids first…</span><b>?</b></div>`;
+    else if (lastFirst && !fp && !pp && !gp) { const t = C2 && C2.teams.find((x) => x.id === lastFirst.pick); reveal = `<div class="reveal" id="reveal"><span class="label">Upper semifinal · raids first</span><b>${esc(labelOf(t) || "")}</b></div>`; }
+    else if (isPairSpin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Drawing ${esc((C2 && C2.names[lastPair.round]) || "")} matchups…</span><b>?</b></div>`;
     else if (lastPair && !isGoldSpin && !gp) { const t = C2 && C2.teams.find((x) => x.id === lastPair.pick); const at = C2 && C2.pairings[lastPair.round] ? C2.pairings[lastPair.round].placed.indexOf(lastPair.pick) : -1; reveal = `<div class="reveal" id="reveal"><span class="label">${esc((C2 && C2.names[lastPair.round]) || "")} · Raid ${at >= 0 ? Math.floor(at / 2) + 1 : "?"}</span><b>${esc(labelOf(t) || "")}</b></div>`; }
     else if (isGoldSpin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Spinning the golden ticket…</span><b>?</b></div>`;
     else if (S.animating && T.spin) reveal = `<div class="reveal spinning" id="reveal"><span class="label">Spinning for seed ${T.order.length}…</span><b>?</b></div>`;
@@ -969,9 +985,9 @@ ol.rules li::marker { color: var(--magenta); }
     else if (T.spin && T.byId.get(T.spin.pick)) { const at = T.order.indexOf(T.spin.pick) + 1; reveal = `<div class="reveal" id="reveal"><span class="label">Seed ${at}</span><b>${esc(T.byId.get(T.spin.pick).label)}</b></div>`; }
     else reveal = `<div class="reveal" id="reveal"><span class="label">${n ? "Ready to draw the bracket" : "Waiting for the duo draw"}</span></div>`;
     const admin = S.isAdmin ? `
-      <div class="spin-controls">${pp || isPairSpin ? `<button class="primary big" data-act="pair-spin" ${S.animating ? "disabled" : ""}>Spin · ${esc(pp ? pp.name : "")} slot ${pp ? pp.placed.length + 1 : ""}</button>` : gp || isGoldSpin ? `<button class="primary big" data-act="gold-spin" ${S.animating ? "disabled" : ""}>Spin golden ticket · ${esc(gp ? gp.name : "")}</button>` : `<button class="primary big" data-act="seed-spin" ${!T.remaining.length || S.animating ? "disabled" : ""}>${T.remaining.length ? `Spin · seed ${T.order.length + 1}` : n ? "Bracket set" : "No duos yet"}</button>`}</div>
+      <div class="spin-controls">${fp || isFirstSpin ? `<button class="primary big" data-act="first-spin" ${S.animating ? "disabled" : ""}>Spin · who raids first</button>` : pp || isPairSpin ? `<button class="primary big" data-act="pair-spin" ${S.animating ? "disabled" : ""}>Spin · ${esc(pp ? pp.name : "")} slot ${pp ? pp.placed.length + 1 : ""}</button>` : gp || isGoldSpin ? `<button class="primary big" data-act="gold-spin" ${S.animating ? "disabled" : ""}>Spin golden ticket · ${esc(gp ? gp.name : "")}</button>` : `<button class="primary big" data-act="seed-spin" ${!T.remaining.length || S.animating ? "disabled" : ""}>${T.remaining.length ? `Spin · seed ${T.order.length + 1}` : n ? "Bracket set" : "No duos yet"}</button>`}</div>
       <div class="spin-controls">
-        ${lastPair ? `<button class="small" data-act="pair-undo" ${S.animating ? "disabled" : ""}>Undo last pick</button>` : lastGold ? `<button class="small" data-act="gold-undo" ${S.animating ? "disabled" : ""}>Undo golden ticket</button>` : `<button class="small" data-act="seed-undo" ${!T.order.length || S.animating || (bracketLocked() && !T.remaining.length) ? "disabled" : ""} title="${bracketLocked() && !T.remaining.length ? "The bracket is locked. Unlock it in Admin to redo the draw." : ""}">Undo last pick</button>`}
+        ${lastFirst ? `<button class="small" data-act="first-undo" ${S.animating ? "disabled" : ""}>Undo who raids first</button>` : lastPair ? `<button class="small" data-act="pair-undo" ${S.animating ? "disabled" : ""}>Undo last pick</button>` : lastGold ? `<button class="small" data-act="gold-undo" ${S.animating ? "disabled" : ""}>Undo golden ticket</button>` : `<button class="small" data-act="seed-undo" ${!T.order.length || S.animating || (bracketLocked() && !T.remaining.length) ? "disabled" : ""} title="${bracketLocked() && !T.remaining.length ? "The bracket is locked. Unlock it in Admin to redo the draw." : ""}">Undo last pick</button>`}
         <button class="small" data-act="sound" aria-pressed="${S.sound}">Sound ${S.sound ? "on" : "off"}</button>
         <button class="small" data-act="focus">Stream mode</button>
         <button class="small focus-exit" data-act="focus">Exit stream mode</button>
@@ -980,11 +996,12 @@ ol.rules li::marker { color: var(--magenta); }
       <p class="hint">Each spin places one duo into the next bracket slot. Seeds 1 &amp; 2 meet, 3 &amp; 4 meet, and so on. When a round has an odd number of duos, one duo wins a golden ticket on this wheel and moves on without an opponent. After the golden ticket, the next round's matchups are spun here too: each spin fills the next slot, and slots 1 &amp; 2 meet, 3 &amp; 4 meet. In the semifinals, the golden ticket duo faces the upper semifinal loser for the last place in the final.</p>`;
     return `<section class="draw">
       <div class="panel wheel-panel">
-        <div class="panel-head" style="width:100%;margin:0"><h2>${pp || isPairSpin ? `${esc((C2 && C2.names[pairRound]) || "")} draw` : gp || isGoldSpin ? "Golden ticket draw" : "Bracket draw"}</h2><span class="mono muted">${pp ? `${pp.remaining.length} duos left to place` : gp ? `${gp.entrants.length} duos in the ${esc(gp.name)}` : `${T.remaining.length + (hidden ? 1 : 0)} duos left`}</span></div>
+        <div class="panel-head" style="width:100%;margin:0"><h2>${fp || isFirstSpin ? "Upper semifinal draw" : pp || isPairSpin ? `${esc((C2 && C2.names[pairRound]) || "")} draw` : gp || isGoldSpin ? "Golden ticket draw" : "Bracket draw"}</h2><span class="mono muted">${fp ? "Who raids first?" : pp ? `${pp.remaining.length} duos left to place` : gp ? `${gp.entrants.length} duos in the ${esc(gp.name)}` : `${T.remaining.length + (hidden ? 1 : 0)} duos left`}</span></div>
         <div class="wheel-stage"><div class="pointer" aria-hidden="true"></div><div id="wheel-host" role="img" aria-label="Spin wheel of duos not yet placed in the bracket"></div></div>
         ${reveal}${admin}
       </div>
       <div class="stack">
+        ${firstMt && (fp || isFirstSpin || (lastFirst && !pp && !gp)) ? `<div class="panel"><div class="panel-head"><h3>Semifinals · raid order</h3></div><div class="stack" style="gap:8px">${C2.rounds[firstMt.r].map((m) => { const f = isFirstSpin && m === firstMt ? null : m.first; const t = f ? C2.teams.find((x) => x.id === f) : null; const other = t ? (m.A.team && m.A.team.id === f ? m.B : m.A) : null; return `<div class="gold-card" style="${m === firstMt ? "" : "border-style:dashed"}"><span class="label">${esc(m.name)}</span>${t ? `<b>1st: ${teamLabel(t)}</b><span class="muted" style="font-size:.85rem">2nd: ${other && other.team ? teamLabel(other.team) : esc((other && other.note) || "TBD")}</span>` : `<b class="muted">${m === firstMt ? "Spin to decide" : "TBD"}</b>`}<span class="hint">${m === firstMt ? "Spun live: the duo the wheel lands on raids first" : "The golden ticket duo always raids first"}</span></div>`; }).join("")}</div></div>` : ""}
         ${pairRound != null && C2 && C2.pairings[pairRound] ? (() => {
           const pg = C2.pairings[pairRound]; const byId = new Map(C2.teams.map((t) => [t.id, t]));
           const shown = isPairSpin ? pg.placed.filter((id) => id !== lastPair.pick) : pg.placed;
@@ -1019,7 +1036,9 @@ ol.rules li::marker { color: var(--magenta); }
       const c = compute(); const gp = goldenPending(c);
       if (gp) return { items: gp.entrants.map((t) => ({ id: t.id, name: labelOf(t) })), empty: "BRACKET SET" };
       const pp = pairPending(c);
-      return { items: pp ? pp.remaining.map((t) => ({ id: t.id, name: labelOf(t) })) : [], empty: "BRACKET SET" };
+      if (pp) return { items: pp.remaining.map((t) => ({ id: t.id, name: labelOf(t) })), empty: "BRACKET SET" };
+      const fp = firstPending(c);
+      return { items: fp ? fp.entrants.map((t) => ({ id: t.id, name: labelOf(t) })) : [], empty: "BRACKET SET" };
     }
     const D = drawState(); return { items: D.remaining.map((p) => ({ id: p.id, name: p.name })), empty: D.pool.length ? "ALL PLAYERS DRAWN" : "NO PLAYERS YET" };
   }
@@ -1341,7 +1360,9 @@ ol.rules li::marker { color: var(--magenta); }
       const gl = g ? `<div class="row"><span class="chip amber">Golden ticket</span><div class="grow">${g.team ? teamLabel(g.team) + " (" + players(g.team) + ") advances without an opponent" : g.ready ? 'Spin it on the <a href="#bracket-draw">Bracket draw</a> tab' : "Drawn once this round's duos are known"}</div></div>` : "";
       const pgr = c.pairings[rd[0].r];
       const pl = pgr && pgr.ready && !pgr.done ? `<div class="row"><span class="chip amber">Matchup draw</span><div class="grow">Spin the ${esc(c.names[rd[0].r])} matchups on the <a href="#bracket-draw">Bracket draw</a> tab (${pgr.placed.length}/${pgr.ids.length} placed)</div></div>` : "";
-      return items || gl || pl ? `<div class="stack" style="gap:0"><div class="label" style="margin-top:10px">${esc(rd[0].name)}</div>${gl}${pl}${items}</div>` : "";
+      const fmt = rd.find((m) => m.firstDraw && !m.first);
+      const fl = fmt ? `<div class="row"><span class="chip amber">Raid order</span><div class="grow">Spin who raids first in the ${esc(fmt.name)} on the <a href="#bracket-draw">Bracket draw</a> tab</div></div>` : "";
+      return items || gl || pl || fl ? `<div class="stack" style="gap:0"><div class="label" style="margin-top:10px">${esc(rd[0].name)}</div>${gl}${pl}${fl}${items}</div>` : "";
     }).join("");
     return `<section class="panel"><div class="panel-head"><h2>Results & schedule</h2><span class="hint">Set each raid's time and map, mark it live, and enter loot. Everyone sees changes instantly.</span></div>${rows}</section>`;
   }
@@ -1356,7 +1377,7 @@ ol.rules li::marker { color: var(--magenta); }
     const c = compute(); const mt = allMatches(c).find((m) => m.key === S.modalKey);
     if (!mt) { closeModal(); return; }
     const res = mt.res; const editable = S.isAdmin && S.modalEdit; const hasTeams = mt.A.team && mt.B.team;
-    const side = (slot, l, sideKey) => `<div class="side ${mt.winner && mt.winner === slot.team && mt.status !== "bye" ? "win" : ""}"><span class="label">${slot.bye ? "Bye" : slot.seed ? "Seed " + slot.seed : "Waiting"}</span><b>${slot.team ? teamLabel(slot.team) : slot.bye ? "—" : esc(slot.note || "TBD")}</b><span class="muted" style="font-size:.85rem">${players(slot.team)}</span><span class="mono">${l == null ? "" : res["kia" + sideKey] ? "WIPED · " + koen(l) + " retrieved" : koen(l)}</span>${l != null && bonusOf(res, sideKey.toLowerCase()) ? `<span class="hint">Loot ${koen(baseOf(res, sideKey.toLowerCase()))} + bonus ${koen(bonusOf(res, sideKey.toLowerCase()))}<br>${esc(bonusText(bonusCounts(res, sideKey.toLowerCase())))}</span>` : ""}</div>`;
+    const side = (slot, l, sideKey) => `<div class="side ${mt.winner && mt.winner === slot.team && mt.status !== "bye" ? "win" : ""}"><span class="label">${slot.bye ? "Bye" : slot.seed ? "Seed " + slot.seed : "Waiting"}${mt.first && slot.team && mt.first === slot.team.id ? ' · <span style="color:var(--amber)">Raids first</span>' : ""}</span><b>${slot.team ? teamLabel(slot.team) : slot.bye ? "—" : esc(slot.note || "TBD")}</b><span class="muted" style="font-size:.85rem">${players(slot.team)}</span><span class="mono">${l == null ? "" : res["kia" + sideKey] ? "WIPED · " + koen(l) + " retrieved" : koen(l)}</span>${l != null && bonusOf(res, sideKey.toLowerCase()) ? `<span class="hint">Loot ${koen(baseOf(res, sideKey.toLowerCase()))} + bonus ${koen(bonusOf(res, sideKey.toLowerCase()))}<br>${esc(bonusText(bonusCounts(res, sideKey.toLowerCase())))}</span>` : ""}</div>`;
     const v = (id, val) => esc(draft(id, val ?? ""));
     const form = editable ? `<form id="match-form" class="stack" data-key="${mt.key}">
         ${hasTeams ? `<div class="form-grid">
@@ -1473,7 +1494,7 @@ ol.rules li::marker { color: var(--magenta); }
       queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, order, spin, updatedAt: spin.at }));
       if (order.length === T.entries.length) {
         const nt = order.map((id) => { const e = T.byId.get(id); return { id: e.id, name: e.name, p1: e.p1, p2: e.p2 }; });
-        queueWrite(() => S.db.doc("bracket/main").set({ teams: nt, matches: {}, golden: {}, pairOrder: {}, locked: true, example: false, updatedAt: new Date().toISOString() }));
+        queueWrite(() => S.db.doc("bracket/main").set({ teams: nt, matches: {}, golden: {}, pairOrder: {}, firstPlay: {}, locked: true, example: false, updatedAt: new Date().toISOString() }));
       }
     } else if (act === "gold-spin") {
       const c = compute(); const gp = goldenPending(c); if (!gp || S.animating) return;
@@ -1490,6 +1511,18 @@ ol.rules li::marker { color: var(--magenta); }
       const spin = { id: "p" + rid() + Date.now().toString(36), at: new Date().toISOString(), wheel: pp.remaining.map((t) => ({ id: t.id, name: labelOf(t) })), pick: pick.id, turns: 5 + randInt(3), kind: "pair", round: pp.r };
       queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, spin, updatedAt: spin.at }));
       saveBracket({ pairOrder: { ...((S.bracket && S.bracket.pairOrder) || {}), [pp.r]: placed } });
+    } else if (act === "first-spin") {
+      const c = compute(); const fp = firstPending(c); if (!fp || S.animating) return;
+      const pick = fp.entrants[randInt(2)]; const T = seedState();
+      const spin = { id: "f" + rid() + Date.now().toString(36), at: new Date().toISOString(), wheel: fp.entrants.map((t) => ({ id: t.id, name: labelOf(t) })), pick: pick.id, turns: 5 + randInt(3), kind: "first", key: fp.mt.key };
+      queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, spin, updatedAt: spin.at }));
+      saveBracket({ firstPlay: { ...((S.bracket && S.bracket.firstPlay) || {}), [fp.mt.key]: pick.id } });
+    } else if (act === "first-undo") {
+      const T = seedState(); const key = T.spin && T.spin.key; if (!key) return;
+      if (((S.bracket && S.bracket.matches) || {})[key]) { toast("Clear the upper semifinal result in Admin before redoing who raids first.", true); return; }
+      const fpl = { ...((S.bracket && S.bracket.firstPlay) || {}) }; delete fpl[key];
+      queueWrite(() => S.db.doc("seeddraw/main").set({ ...T.d, spin: null, updatedAt: new Date().toISOString() }));
+      saveBracket({ firstPlay: fpl }, "Raid order undone");
     } else if (act === "pair-undo") {
       const c = compute(); const T = seedState(); const po = { ...((S.bracket && S.bracket.pairOrder) || {}) };
       const rs = Object.keys(po).map(Number).sort((a, b) => b - a); if (!rs.length) return;
@@ -1519,17 +1552,17 @@ ol.rules li::marker { color: var(--magenta); }
       if (done.length < 2) return;
       if ((S.bracket?.teams || []).length && !S.bracket?.example && !arm(el)) return;
       const nt = done.map((x) => ({ id: x.id, name: x.name, p1: pname(D, x.p1), p2: pname(D, x.p2) }));
-      saveBracket({ teams: nt, matches: {}, golden: {}, pairOrder: {}, locked: false, example: false }, `${nt.length} duos sent to the bracket`);
+      saveBracket({ teams: nt, matches: {}, golden: {}, pairOrder: {}, firstPlay: {}, locked: false, example: false }, `${nt.length} duos sent to the bracket`);
     } else if (act === "seed-up" || act === "seed-down") {
-      const i = +el.dataset.i, j = act === "seed-up" ? i - 1 : i + 1; [teams[i], teams[j]] = [teams[j], teams[i]]; saveBracket({ teams, golden: {}, pairOrder: {} });
+      const i = +el.dataset.i, j = act === "seed-up" ? i - 1 : i + 1; [teams[i], teams[j]] = [teams[j], teams[i]]; saveBracket({ teams, golden: {}, pairOrder: {}, firstPlay: {} });
     } else if (act === "seed-remove") {
       if (!arm(el)) return; const [t] = teams.splice(+el.dataset.i, 1); saveBracket({ teams }, `${t.name} removed`);
     } else if (act === "shuffle") {
       for (let i = teams.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [teams[i], teams[j]] = [teams[j], teams[i]]; }
-      saveBracket({ teams, golden: {}, pairOrder: {} }, "Seeds drawn at random");
+      saveBracket({ teams, golden: {}, pairOrder: {}, firstPlay: {} }, "Seeds drawn at random");
     } else if (act === "lock") saveBracket({ locked: true }, "Bracket locked");
     else if (act === "unlock") { if (!arm(el)) return; saveBracket({ locked: false }, "Bracket unlocked"); }
-    else if (act === "reset-results") { if (!arm(el)) return; saveBracket({ matches: {}, golden: {}, pairOrder: {} }, "All results and golden tickets cleared"); }
+    else if (act === "reset-results") { if (!arm(el)) return; saveBracket({ matches: {}, golden: {}, pairOrder: {}, firstPlay: {} }, "All results and golden tickets cleared"); }
     else if (act === "clear-example") { if (!arm(el)) return; queueWrite(() => S.db.doc("bracket/main").set({ teams: [], matches: {}, locked: false, updatedAt: new Date().toISOString() }), "Example bracket cleared"); }
     else if (act === "clear-match") {
       if (!arm(el)) return; const key = S.modalKey; const matches = { ...(S.bracket?.matches || {}) }; delete matches[key];
