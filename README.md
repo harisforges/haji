@@ -25,7 +25,9 @@ odd number of duos, one duo gets a golden ticket and skips that round: in round 
 last seed drawn; in later rounds it's spun live on the Bracket draw tab. With 3 duos left, the
 two raid winners play the upper semifinal (winner to the Final) and its loser plays the golden
 ticket duo in the lower semifinal (winner to the Final). With 10 duos: Round 1 (5 raids),
-Quarterfinals (2 raids + golden ticket), Semifinals (upper + lower), Final.
+Quarterfinals (2 raids + golden ticket), Semifinals (upper + lower), Final (3 games, loot added up).
+All raids are on TV Station. A live spin decides who raids first in the upper semifinal and the
+Final; in the lower semifinal the golden ticket duo raids first.
 After round 1, matchups of 4 or more duos are also spun live on the Bracket draw tab: each
 spin fills the next slot, and slots 1 & 2, 3 & 4 meet. Both duos run one raid; the duo whose two players
 extract the higher total loot value (Koen, from the end-of-raid summary) advances.
