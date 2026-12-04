@@ -1264,7 +1264,7 @@ ol.rules li::marker { color: var(--magenta); }
     const savedChamp = past.some((h) => h.season === thisSeason && /champ/i.test(h.title || ""));
     const savedHaul = past.some((h) => h.season === thisSeason && /haul/i.test(h.title || ""));
     return `<section class="panel"><div class="panel-head"><h2>Hall of fame</h2>${S.isAdmin ? `<a class="hint" href="#admin">Edit in Admin → Hall of fame</a>` : ""}</div>
-      <div class="hof">${savedChamp ? "" : cur}${savedHaul ? "" : haul}${past.map((h) => `<div class="hof-card ${isMention(h) ? "mention" : ""}"><span class="label">${esc(h.season)} · ${esc(h.title || "Champions")}</span><b>${esc(h.team)}</b>${h.players ? `<span class="muted">${esc(h.players)}</span>` : ""}${h.note ? `<span class="hint">${esc(h.note)}</span>` : ""}</div>`).join("")}</div>
+      <div class="hof">${savedChamp ? "" : cur}${savedChamp || savedHaul ? "" : haul}${past.map((h) => `<div class="hof-card ${isMention(h) ? "mention" : ""}"><span class="label">${esc(h.season)} · ${esc(h.title || "Champions")}</span><b>${esc(h.team)}</b>${h.players ? `<span class="muted">${esc(h.players)}</span>` : ""}${h.note ? `<span class="hint">${esc(h.note)}</span>` : ""}</div>`).join("")}</div>
     </section>`;
   }
 

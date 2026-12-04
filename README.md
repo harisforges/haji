@@ -61,21 +61,21 @@ items); safe-box items don't count. Standings show Loot, Bonus and Total loot.
 bracket with all results, duo draw, bracket draw) plus a readable `results.md`. The Season 2
 winners are also saved as Hall of fame entries in the live page, so they stay after a reset.
 
-## Starting Season 3
-The sign-up page on ecomforges.com (`/haji-duo-tournament-s2-register/`, page 289) was set back
-to **draft** after Season 2, so it no longer appears on the site. Its form still stores
-submissions in WordPress (Breakdance → Form Submissions). To run Season 3:
+## Wall of honor
+Only champions are carried forward:
 
-1. **Sign-ups:** republish the WordPress page (rename it for Season 3 if you like). In the
-   tournament page's Admin → Event info, put the link in **Sign-up page link**. Syncing into the
-   duo draw restarts only while that link is set.
-2. **Event info:** set Season to 3, the dates, prizes, rules and sponsors. Season 2's champions
-   stay in the Hall of fame.
-3. **Reset the live data:** in Admin, unlock the bracket, restart the duo draw and clear the
-   player pool. Or ask Claude to reset the bracket, duo draw and bracket draw in one go, keeping
-   the event info and Hall of fame. Past form sign-ups are remembered as already seen, so they
-   won't flow back in.
-4. **Format:** pairs 1-2, 3-4 and so on; a golden ticket in odd rounds; matchups and raid order
-   spun live; upper/lower semifinal with 3 duos left; a 3-game Final with loot added up; bonus
-   items; retrieval-only scoring for wiped duos; per-round standings. All of it is in
-   `haji-duo-s2.html`.
+| Season | Champions |
+|---|---|
+| Season 1 | Haji Sate Ayam |
+| Season 2 | skylinerust_ & TawaJeroris |
+
+The live page's Hall of fame shows exactly these two.
+
+## Season 3
+Season 3 starts fresh with a new theme and format, so this repo is the **Season 2 archive**: the
+code (`haji-duo-s2.html`) and the data (`seasons/season-2/`) stay here for reference, unchanged.
+Carry over only the wall of honor above.
+
+The Season 2 sign-up page on ecomforges.com (page 289, `/haji-duo-tournament-s2-register/`) was
+set back to **draft**, so it no longer appears on the site. Its saved sign-ups are still in
+WordPress under Breakdance → Form Submissions.
