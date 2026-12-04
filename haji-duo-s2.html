@@ -1170,6 +1170,7 @@ ol.rules li::marker { color: var(--magenta); }
   }
   async function syncNow(manual) {
     if (syncing || !S.mcp || !S.db) return;
+    if (!cfg().registerUrl) { S.sync = { state: "off", msg: "Sign-ups are closed. Add a sign-up page link in Event info to sync again." }; renderSyncStatus(); return; }
     syncing = true;
     try {
       const subs = [];
@@ -1258,9 +1259,12 @@ ol.rules li::marker { color: var(--magenta); }
       : `<div class="hof-card current"><span class="label">Season ${esc(C.season || 2)} · Champions</span><b class="muted">To be decided</b><span class="hint">This spot fills itself when the final is settled.</span></div>`;
     const log = c ? raidLog(c).sort((a, b) => b.loot - a.loot) : [];
     const haul = log[0] ? `<div class="hof-card mention"><span class="label">Season ${esc(C.season || 2)} · Honorable mention</span><b>${compact(log[0].loot)}</b><span class="muted">Biggest haul · ${teamLabel(log[0].team)}</span><span class="hint">${esc(log[0].mt.name)}${log[0].mt.res.map ? " · " + esc(log[0].mt.res.map) : ""} · ${koen(log[0].loot)} Koen</span></div>` : "";
-    const isMention = (h) => /mention/i.test(h.title || "");
+    const isMention = (h) => /mention|haul/i.test(h.title || "");
+    const thisSeason = `Season ${C.season || 2}`;
+    const savedChamp = past.some((h) => h.season === thisSeason && /champ/i.test(h.title || ""));
+    const savedHaul = past.some((h) => h.season === thisSeason && /haul/i.test(h.title || ""));
     return `<section class="panel"><div class="panel-head"><h2>Hall of fame</h2>${S.isAdmin ? `<a class="hint" href="#admin">Edit in Admin → Hall of fame</a>` : ""}</div>
-      <div class="hof">${cur}${haul}${past.map((h) => `<div class="hof-card ${isMention(h) ? "mention" : ""}"><span class="label">${esc(h.season)} · ${esc(h.title || "Champions")}</span><b>${esc(h.team)}</b>${h.players ? `<span class="muted">${esc(h.players)}</span>` : ""}${h.note ? `<span class="hint">${esc(h.note)}</span>` : ""}</div>`).join("")}</div>
+      <div class="hof">${savedChamp ? "" : cur}${savedHaul ? "" : haul}${past.map((h) => `<div class="hof-card ${isMention(h) ? "mention" : ""}"><span class="label">${esc(h.season)} · ${esc(h.title || "Champions")}</span><b>${esc(h.team)}</b>${h.players ? `<span class="muted">${esc(h.players)}</span>` : ""}${h.note ? `<span class="hint">${esc(h.note)}</span>` : ""}</div>`).join("")}</div>
     </section>`;
   }
 

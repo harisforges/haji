@@ -1,0 +1,105 @@
+{
+  "entries": [
+    {
+      "id": "dgjxdsk8",
+      "label": "[VCS}Muerta & SARJANKONTOL",
+      "name": "Duo 1",
+      "p1": "[VCS}Muerta",
+      "p2": "SARJANKONTOL"
+    },
+    {
+      "id": "d6gwmtcw",
+      "label": "CreamsieWhimsi & [SOA]jazzy2k",
+      "name": "Duo 2",
+      "p1": "CreamsieWhimsi",
+      "p2": "[SOA]jazzy2k"
+    },
+    {
+      "id": "d5sc5w0j",
+      "label": "Kenapa & verstal",
+      "name": "Duo 3",
+      "p1": "Kenapa",
+      "p2": "verstal"
+    },
+    {
+      "id": "dabf4tlo",
+      "label": "[HAJI]SLEBEW & Rose",
+      "name": "Duo 4",
+      "p1": "[HAJI]SLEBEW",
+      "p2": "Rose"
+    },
+    {
+      "id": "dpyypyss",
+      "label": "ShinaCipit & Kirnevas",
+      "name": "Duo 5",
+      "p1": "ShinaCipit",
+      "p2": "Kirnevas"
+    },
+    {
+      "id": "dh47v0xp",
+      "label": "skylinerust_ & TawaJeroris",
+      "name": "Duo 6",
+      "p1": "skylinerust_",
+      "p2": "TawaJeroris"
+    },
+    {
+      "id": "duzfbn1x",
+      "label": "[Haji]BAMBANG & Kelpo",
+      "name": "Duo 7",
+      "p1": "[Haji]BAMBANG",
+      "p2": "Kelpo"
+    },
+    {
+      "id": "djnyrj6n",
+      "label": "CHEATERENJOYER & Falent",
+      "name": "Duo 8",
+      "p1": "CHEATERENJOYER",
+      "p2": "Falent"
+    },
+    {
+      "id": "d1h679vl",
+      "label": "[Haji]Depbrahh & [Haji]Apizzzzz",
+      "name": "Duo 9",
+      "p1": "[Haji]Depbrahh",
+      "p2": "[Haji]Apizzzzz"
+    },
+    {
+      "id": "dqn98m5g",
+      "label": "[Haji]Kaiser & Kleaa_R`",
+      "name": "Duo 10",
+      "p1": "[Haji]Kaiser",
+      "p2": "Kleaa_R`"
+    }
+  ],
+  "order": [
+    "dgjxdsk8",
+    "dpyypyss",
+    "djnyrj6n",
+    "dabf4tlo",
+    "d6gwmtcw",
+    "dh47v0xp",
+    "duzfbn1x",
+    "dqn98m5g",
+    "d1h679vl",
+    "d5sc5w0j"
+  ],
+  "spin": {
+    "at": "2026-12-03T11:37:15.980Z",
+    "id": "f7h8uhb2mx7hcouk",
+    "key": "3-0",
+    "kind": "first",
+    "pick": "duzfbn1x",
+    "turns": 5,
+    "wheel": [
+      {
+        "id": "dh47v0xp",
+        "name": "skylinerust_ & TawaJeroris"
+      },
+      {
+        "id": "duzfbn1x",
+        "name": "[Haji]BAMBANG & Kelpo"
+      }
+    ]
+  },
+  "updatedAt": "2026-12-03T11:37:15.980Z"
+}

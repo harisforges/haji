@@ -1,0 +1,69 @@
+{
+  "contact": "Discord: #tournament-haji-season-2",
+  "drawAt": "2026-11-30T12:00:00.000Z",
+  "game": "Arena Breakout: Infinite · PC",
+  "hallOfFame": [
+    {
+      "note": "",
+      "players": "",
+      "season": "Season 1",
+      "team": "Haji Sate Ayam",
+      "title": "Champions"
+    },
+    {
+      "note": "SPONSOR",
+      "players": "",
+      "season": "Season 2",
+      "team": "Mugni Consulting Tax & Legal Services",
+      "title": "Honorable mention"
+    },
+    {
+      "note": "SPONSOR",
+      "players": "",
+      "season": "Season 2",
+      "team": "EDDLEE FRIED CHICKEN",
+      "title": "Honorable mention"
+    },
+    {
+      "note": "SPONSOR",
+      "players": "",
+      "season": "Season 2",
+      "team": "Ecomforges",
+      "title": "Honorable mention"
+    }
+  ],
+  "maxPlayers": 20,
+  "placeholder": false,
+  "prizes": [
+    {
+      "place": "Champions",
+      "reward": "2.000.000 IDR + Champion role"
+    },
+    {
+      "place": "Runner-up",
+      "reward": "1.000.000 IDR"
+    }
+  ],
+  "registerUrl": "https://ecomforges.com/haji-duo-tournament-s2-register/",
+  "rules": [
+    "Max 20 players (10 duos), first come first served. Sign-ups after the 20th go on a waitlist and move up if a spot opens.",
+    "Duos are random: every player goes into the pool and partners are drawn live on the spin wheel. No swapping partners after the draw.",
+    "Every round is head-to-head. Both duos run one raid on TV Station, in the same time window.",
+    "Golden ticket: in the Quarterfinals (5 duos), one duo is drawn live on the spin wheel and skips that round.",
+    "Semifinals: the two Quarterfinal winners play the upper semifinal; the winner goes to the Final. The loser drops to the lower semifinal against the golden ticket duo, and that winner takes the other place in the Final.",
+    "Final: 3 games on TV Station. Loot and bonus add up across all 3 games, and the higher total after Game 3 is champion. A live spin decides which duo raids first.",
+    "Score is the total value of loot both players extract, plus bonus items.",
+    "Bonus items (each one extracted is added to your loot value): Secret document +30M, Thermal imager +10M, Utopia +7M, Thermal scope +5M, any other red item +3M, Dogtag +2M.",
+    "If a duo wipes, only items they put in retrieval count (loot and bonus items). Items in the safe box don't count.",
+    "The higher score advances. An exact tie is settled by a rerun on the same map.",
+    "Both players post a screenshot of their end-of-raid summary in the results channel",
+    "Queue within 5 minutes of your scheduled raid time, or forfeit the round.",
+    "No cheats, exploits, or teaming with the opposing duo. Breaking this means disqualification.",
+    "Starting loadout value is capped based on WARLORD Tournament standard."
+  ],
+  "season": 2,
+  "startsAt": "2026-12-01T11:00:00.000Z",
+  "tagline": "Random duos, spun live. One raid per round. The duo that extracts the most loot moves on.",
+  "title": "Haji Squad Duo Tournament",
+  "updatedAt": "2026-12-01T12:24:46.686Z"
+}

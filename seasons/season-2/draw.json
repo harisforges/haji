@@ -1,0 +1,214 @@
+{
+  "duos": [
+    {
+      "id": "dgjxdsk8",
+      "name": "Duo 1",
+      "p1": "w319",
+      "p2": "w325"
+    },
+    {
+      "id": "d6gwmtcw",
+      "name": "Duo 2",
+      "p1": "w307",
+      "p2": "w320"
+    },
+    {
+      "id": "d5sc5w0j",
+      "name": "Duo 3",
+      "p1": "w322",
+      "p2": "w316"
+    },
+    {
+      "id": "dabf4tlo",
+      "name": "Duo 4",
+      "p1": "w309",
+      "p2": "w315"
+    },
+    {
+      "id": "dpyypyss",
+      "name": "Duo 5",
+      "p1": "w310",
+      "p2": "w314"
+    },
+    {
+      "id": "dh47v0xp",
+      "name": "Duo 6",
+      "p1": "w311",
+      "p2": "w308"
+    },
+    {
+      "id": "duzfbn1x",
+      "name": "Duo 7",
+      "p1": "w312",
+      "p2": "w317"
+    },
+    {
+      "id": "djnyrj6n",
+      "name": "Duo 8",
+      "p1": "w318",
+      "p2": "w323"
+    },
+    {
+      "id": "d1h679vl",
+      "name": "Duo 9",
+      "p1": "w313",
+      "p2": "w324"
+    },
+    {
+      "id": "dqn98m5g",
+      "name": "Duo 10",
+      "p1": "w306",
+      "p2": "w327"
+    }
+  ],
+  "pool": [
+    {
+      "id": "w306",
+      "name": "[Haji]Kaiser",
+      "src": "signup"
+    },
+    {
+      "id": "w307",
+      "name": "CreamsieWhimsi",
+      "src": "signup"
+    },
+    {
+      "id": "w308",
+      "name": "TawaJeroris",
+      "src": "signup"
+    },
+    {
+      "id": "w309",
+      "name": "[HAJI]SLEBEW",
+      "src": "signup"
+    },
+    {
+      "id": "w310",
+      "name": "ShinaCipit",
+      "src": "signup"
+    },
+    {
+      "id": "w311",
+      "name": "skylinerust_",
+      "src": "signup"
+    },
+    {
+      "id": "w312",
+      "name": "[Haji]BAMBANG",
+      "src": "signup"
+    },
+    {
+      "id": "w313",
+      "name": "[Haji]Depbrahh",
+      "src": "signup"
+    },
+    {
+      "id": "w314",
+      "name": "Kirnevas",
+      "src": "signup"
+    },
+    {
+      "id": "w315",
+      "name": "Rose",
+      "src": "signup"
+    },
+    {
+      "id": "w316",
+      "name": "verstal",
+      "src": "signup"
+    },
+    {
+      "id": "w317",
+      "name": "Kelpo",
+      "src": "signup"
+    },
+    {
+      "id": "w318",
+      "name": "CHEATERENJOYER",
+      "src": "signup"
+    },
+    {
+      "id": "w319",
+      "name": "[VCS}Muerta",
+      "src": "signup"
+    },
+    {
+      "id": "w320",
+      "name": "[SOA]jazzy2k",
+      "src": "signup"
+    },
+    {
+      "id": "w322",
+      "name": "Kenapa",
+      "src": "signup"
+    },
+    {
+      "id": "w323",
+      "name": "Falent",
+      "src": "signup"
+    },
+    {
+      "id": "w324",
+      "name": "[Haji]Apizzzzz",
+      "src": "signup"
+    },
+    {
+      "id": "w325",
+      "name": "SARJANKONTOL",
+      "src": "signup"
+    },
+    {
+      "id": "w327",
+      "name": "Kleaa_R`",
+      "src": "signup"
+    }
+  ],
+  "signupsSeen": [
+    "293",
+    "294",
+    "295",
+    "296",
+    "298",
+    "299",
+    "300",
+    "301",
+    "302",
+    "303",
+    "304",
+    "305",
+    "306",
+    "307",
+    "308",
+    "309",
+    "310",
+    "311",
+    "312",
+    "313",
+    "314",
+    "315",
+    "316",
+    "317",
+    "318",
+    "319",
+    "320",
+    "322",
+    "323",
+    "324",
+    "325",
+    "327"
+  ],
+  "spin": {
+    "at": "2026-11-30T12:06:46.553Z",
+    "id": "s08iv570mx383315",
+    "pick": "w327",
+    "turns": 6,
+    "wheel": [
+      {
+        "id": "w327",
+        "name": "Kleaa_R`"
+      }
+    ]
+  },
+  "updatedAt": "2026-11-30T12:06:46.553Z",
+  "waitlist": []
+}

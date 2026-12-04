@@ -1,4 +1,7 @@
-# Haji Duo Tournament · Season 2
+# Haji Duo Tournament
+
+Season 2 is finished (1–3 Dec 2026). **Champions: skylinerust_ & TawaJeroris** · Runner-up:
+[Haji]BAMBANG & Kelpo. Full results: [`seasons/season-2/results.md`](seasons/season-2/results.md).
 
 Interactive tournament hub for a duo **Arena Breakout: Infinite (PC)** tournament.
 
@@ -52,3 +55,27 @@ items); safe-box items don't count. Standings show Loot, Bonus and Total loot.
 ## Files
 - `haji-duo-s2.html`: the page (published as a claude.ai artifact; shared data lives in the artifact database)
 - `seed/`: placeholder event info and the example bracket the database was first filled with
+
+## Season archive
+`seasons/season-2/` holds the final state of every part of the live page (event info and rules,
+bracket with all results, duo draw, bracket draw) plus a readable `results.md`. The Season 2
+winners are also saved as Hall of fame entries in the live page, so they stay after a reset.
+
+## Starting Season 3
+The sign-up page on ecomforges.com (`/haji-duo-tournament-s2-register/`, page 289) was set back
+to **draft** after Season 2, so it no longer appears on the site. Its form still stores
+submissions in WordPress (Breakdance → Form Submissions). To run Season 3:
+
+1. **Sign-ups:** republish the WordPress page (rename it for Season 3 if you like). In the
+   tournament page's Admin → Event info, put the link in **Sign-up page link**. Syncing into the
+   duo draw restarts only while that link is set.
+2. **Event info:** set Season to 3, the dates, prizes, rules and sponsors. Season 2's champions
+   stay in the Hall of fame.
+3. **Reset the live data:** in Admin, unlock the bracket, restart the duo draw and clear the
+   player pool. Or ask Claude to reset the bracket, duo draw and bracket draw in one go, keeping
+   the event info and Hall of fame. Past form sign-ups are remembered as already seen, so they
+   won't flow back in.
+4. **Format:** pairs 1-2, 3-4 and so on; a golden ticket in odd rounds; matchups and raid order
+   spun live; upper/lower semifinal with 3 duos left; a 3-game Final with loot added up; bonus
+   items; retrieval-only scoring for wiped duos; per-round standings. All of it is in
+   `haji-duo-s2.html`.

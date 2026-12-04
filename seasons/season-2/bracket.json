@@ -1,0 +1,267 @@
+{
+  "example": false,
+  "firstPlay": {
+    "2-0": "duzfbn1x",
+    "3-0": "duzfbn1x"
+  },
+  "golden": {
+    "1": "d1h679vl"
+  },
+  "locked": true,
+  "matches": {
+    "0-0": {
+      "a": 6589964,
+      "b": null,
+      "bonusA": {
+        "dogtag": 5,
+        "red": 1
+      },
+      "bonusB": {},
+      "kiaA": false,
+      "kiaB": true,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-01T11:00:00.000Z"
+    },
+    "0-1": {
+      "a": 280000,
+      "b": 350000,
+      "bonusA": {
+        "dogtag": 4
+      },
+      "bonusB": {
+        "dogtag": 5
+      },
+      "kiaA": true,
+      "kiaB": true,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-01T13:05:00.000Z"
+    },
+    "0-2": {
+      "a": 8610499,
+      "b": 11068097,
+      "bonusA": {
+        "dogtag": 3,
+        "red": 2
+      },
+      "bonusB": {
+        "dogtag": 8,
+        "red": 1
+      },
+      "kiaA": false,
+      "kiaB": false,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-01T13:52:00.000Z"
+    },
+    "0-3": {
+      "a": 13735045,
+      "b": null,
+      "bonusA": {
+        "dogtag": 2,
+        "red": 3
+      },
+      "bonusB": {},
+      "kiaA": false,
+      "kiaB": true,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-01T15:06:00.000Z"
+    },
+    "0-4": {
+      "a": 8264285,
+      "b": null,
+      "bonusA": {
+        "dogtag": 5,
+        "red": 1
+      },
+      "bonusB": {},
+      "kiaA": false,
+      "kiaB": true,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-01T16:13:00.000Z"
+    },
+    "1-0": {
+      "a": 9322773,
+      "b": null,
+      "bonusA": {
+        "dogtag": 6,
+        "red": 1
+      },
+      "bonusB": {},
+      "kiaA": false,
+      "kiaB": true,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-02T12:30:00.000Z"
+    },
+    "1-1": {
+      "a": null,
+      "b": 10392196,
+      "bonusA": {},
+      "bonusB": {
+        "dogtag": 8,
+        "red": 3
+      },
+      "kiaA": true,
+      "kiaB": false,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-02T14:11:00.000Z"
+    },
+    "2-0": {
+      "a": 18528414,
+      "b": 14561251,
+      "bonusA": {
+        "dogtag": 9,
+        "red": 1
+      },
+      "bonusB": {
+        "dogtag": 11,
+        "red": 2
+      },
+      "kiaA": false,
+      "kiaB": false,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-02T15:13:00.000Z"
+    },
+    "2-1": {
+      "a": null,
+      "b": 1,
+      "bonusA": {},
+      "bonusB": {},
+      "kiaA": true,
+      "kiaB": false,
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-02T16:23:00.000Z"
+    },
+    "3-0": {
+      "games": [
+        {
+          "a": null,
+          "b": 16146467,
+          "bonusA": {
+            "dogtag": 1
+          },
+          "bonusB": {
+            "dogtag": 4,
+            "red": 2
+          },
+          "kiaA": true,
+          "kiaB": false
+        },
+        {
+          "a": 12151076,
+          "b": 1629947,
+          "bonusA": {
+            "dogtag": 7,
+            "red": 2
+          },
+          "bonusB": {
+            "red": 1
+          },
+          "kiaA": false,
+          "kiaB": false
+        },
+        {
+          "a": 753930,
+          "b": null,
+          "bonusA": {
+            "dogtag": 2
+          },
+          "bonusB": {},
+          "kiaA": false,
+          "kiaB": true
+        }
+      ],
+      "live": false,
+      "map": "TV Station",
+      "tb": null,
+      "time": "2026-12-03T11:30:00.000Z"
+    }
+  },
+  "pairOrder": {
+    "1": [
+      "duzfbn1x",
+      "dgjxdsk8",
+      "dabf4tlo",
+      "dh47v0xp"
+    ]
+  },
+  "teams": [
+    {
+      "id": "dgjxdsk8",
+      "name": "Duo 1",
+      "p1": "[VCS}Muerta",
+      "p2": "SARJANKONTOL"
+    },
+    {
+      "id": "dpyypyss",
+      "name": "Duo 5",
+      "p1": "ShinaCipit",
+      "p2": "Kirnevas"
+    },
+    {
+      "id": "djnyrj6n",
+      "name": "Duo 8",
+      "p1": "CHEATERENJOYER",
+      "p2": "Falent"
+    },
+    {
+      "id": "dabf4tlo",
+      "name": "Duo 4",
+      "p1": "[HAJI]SLEBEW",
+      "p2": "Rose"
+    },
+    {
+      "id": "d6gwmtcw",
+      "name": "Duo 2",
+      "p1": "CreamsieWhimsi",
+      "p2": "[SOA]jazzy2k"
+    },
+    {
+      "id": "dh47v0xp",
+      "name": "skylinerust_ & TawaJeroris",
+      "p1": "skylinerust_",
+      "p2": "TawaJeroris"
+    },
+    {
+      "id": "duzfbn1x",
+      "name": "[Haji]BAMBANG & Kelpo",
+      "p1": "[Haji]BAMBANG",
+      "p2": "Kelpo"
+    },
+    {
+      "id": "dqn98m5g",
+      "name": "Duo 10",
+      "p1": "[Haji]Kaiser",
+      "p2": "Kleaa_R`"
+    },
+    {
+      "id": "d1h679vl",
+      "name": "Duo 9",
+      "p1": "[Haji]Depbrahh",
+      "p2": "[Haji]Apizzzzz"
+    },
+    {
+      "id": "d5sc5w0j",
+      "name": "Duo 3",
+      "p1": "Kenapa",
+      "p2": "verstal"
+    }
+  ],
+  "updatedAt": "2026-12-03T14:38:09.205Z"
+}
